@@ -1,7 +1,14 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-const site = (process.env.PUBLIC_SITE_URL || 'https://braidledger.com').replace(/\/+$/, '');
+// PUBLIC_SITE_URL wins. On Vercel, fall back to the project's production domain
+// (custom domain if assigned, otherwise the *.vercel.app URL) so canonical,
+// Open Graph, sitemap and robots URLs always match the domain actually serving.
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = (
+  process.env.PUBLIC_SITE_URL ||
+  (vercelHost ? `https://${vercelHost}` : 'https://braidledger.com')
+).replace(/\/+$/, '');
 
 // https://astro.build/config
 export default defineConfig({

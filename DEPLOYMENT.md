@@ -75,7 +75,8 @@ Everything is configured at **build time** through `PUBLIC_*` variables (or a co
 
 1. Import the repository; the Astro preset is detected. Build command `npm run build`, output directory `dist`.
 2. Add the `PUBLIC_*` environment variables for Production (and Preview as needed). Node 22 is selected from `engines`/`.nvmrc`.
-3. Vercel does not read `_headers`. Add a `vercel.json` next to `package.json` to replicate headers and cache rules:
+   If `PUBLIC_SITE_URL` is left unset, Vercel builds fall back to `VERCEL_PROJECT_PRODUCTION_URL` (the project's production domain) so canonical, OG, sitemap and robots URLs match the live host automatically.
+3. Vercel does not read `_headers`. The repo ships `vercel.json` next to `package.json`, which replicates the security headers and cache rules from `public/_headers` and serves `/sw.js` at the root with the Monetag service-worker headers. If you change `_headers`, update `vercel.json` too:
 
 ```json
 {
@@ -108,7 +109,7 @@ Everything is configured at **build time** through `PUBLIC_*` variables (or a co
 ```
 
 4. Vercel serves `404.html` for unknown paths automatically with a 404 status.
-5. Add the production domain in Project → Domains, set `PUBLIC_SITE_URL`, and redeploy.
+5. Add the production domain in Project → Domains, set `PUBLIC_SITE_URL` (optional on Vercel — the project's production domain is used automatically when it is unset), and redeploy.
 
 ### Generic static host (S3 + CloudFront, nginx, GitHub Pages, etc.)
 

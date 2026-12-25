@@ -11,6 +11,9 @@ node_modules/
 .env.local
 .env.*.local
 
+# Vercel CLI link metadata
+.vercel/
+
 # Test artefacts
 tests/screenshots/
 test-results/
@@ -23,3 +26,6 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+.vercel
+.env*

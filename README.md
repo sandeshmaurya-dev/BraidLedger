@@ -102,7 +102,7 @@ Every setting is a **build-time** `PUBLIC_*` environment variable (or `.env` ent
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PUBLIC_SITE_URL` | `https://braidledger.com` | Canonical origin (no trailing slash). Drives canonical tags, OG URLs, sitemap, RSS, `robots.txt`, `llms.txt` and `ads.txt`. |
+| `PUBLIC_SITE_URL` | `https://braidledger.com` (on Vercel: the project's production domain) | Canonical origin (no trailing slash). Drives canonical tags, OG URLs, sitemap, RSS, `robots.txt`, `llms.txt` and `ads.txt`. On Vercel the build falls back to `VERCEL_PROJECT_PRODUCTION_URL` when this is unset. |
 | `PUBLIC_CONTACT_EMAIL` | `hello@braidledger.com` | Shown on the footer, privacy, terms, disclaimer, about, methodology, advertise and guide pages. |
 | `PUBLIC_ADSENSE_CLIENT` | _(empty)_ | AdSense publisher ID, e.g. `ca-pub-1234567890123456`. Must match `ca-pub-` + 10–20 digits to enable ads. |
 | `PUBLIC_AD_SLOT_TOP` | _(empty)_ | Numeric ad unit slot ID for top banners (home, calculators, styles index, states index, guides index, tools). |

@@ -10,7 +10,12 @@ export const SITE_TAGLINE = 'Braid pricing, minus the guesswork.';
 export const SITE_DESCRIPTION =
   'Free braid pricing and cost calculators, transparent price benchmarks for 20 styles, and state-by-state estimates for braiders and clients.';
 
-export const SITE_URL = String(env.PUBLIC_SITE_URL || 'https://braidledger.com').replace(/\/+$/, '');
+const buildEnv = typeof process !== 'undefined' && process.env ? process.env : {};
+const publicSiteUrl = env.PUBLIC_SITE_URL || buildEnv.PUBLIC_SITE_URL;
+const vercelHost = buildEnv.VERCEL_PROJECT_PRODUCTION_URL;
+export const SITE_URL = String(
+  publicSiteUrl || (vercelHost ? `https://${vercelHost}` : 'https://braidledger.com')
+).replace(/\/+$/, '');
 export const CONTACT_EMAIL = String(env.PUBLIC_CONTACT_EMAIL || 'hello@braidledger.com');
 
 /** Google AdSense publisher ID, e.g. "ca-pub-1234567890123456". Leave empty to disable ads. */
