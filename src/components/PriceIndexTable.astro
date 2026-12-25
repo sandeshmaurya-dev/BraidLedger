@@ -1,0 +1,87 @@
+---
+import { styles, groups } from '../lib/data.mjs';
+import { formatMoney } from '../lib/calc.mjs';
+
+const {
+  variant = 'default',
+  caption = '',
+  showGroups = true,
+  class: className = '',
+} = Astro.props as {
+  variant?: 'default' | 'hair';
+  caption?: string;
+  showGroups?: boolean;
+  class?: string;
+};
+
+const fmtHours = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1)} hrs`;
+const grouped = groups.map((g) => ({ ...g, items: styles.filter((s) => s.group === g.id) }));
+const columns = variant === 'hair' ? 5 : 6;
+---
+
+<div class:list={['table-scroll', 'price-table-wrap', className]}>
+  <table class:list={['price-table', `price-table--${variant}`]}>
+    {caption && <caption>{caption}</caption>}
+    <thead>
+      {variant === 'hair' ? (
+        <tr>
+          <th scope="col">Style</th>
+          <th scope="col" class="num">Packs</th>
+          <th scope="col" class="num">Cost per pack</th>
+          <th scope="col" class="num">Hair cost</th>
+          <th scope="col">Basis</th>
+        </tr>
+      ) : (
+        <tr>
+          <th scope="col">Style</th>
+          <th scope="col" class="num">Typical range</th>
+          <th scope="col" class="num">Median</th>
+          <th scope="col" class="num">Chair time</th>
+          <th scope="col" class="num">Packs</th>
+          <th scope="col">Basis</th>
+        </tr>
+      )}
+    </thead>
+    {grouped.map((group) => (
+      <tbody>
+        {showGroups && (
+          <tr class="group-row">
+            <th colspan={columns} scope="colgroup">
+              <span class="group-row__name">{group.label}</span>
+              <span class="group-row__count">{group.items.length} styles</span>
+            </th>
+          </tr>
+        )}
+        {group.items.map((s) => (
+          <tr>
+            <th scope="row" data-label="Style">
+              <a class="price-table__style" href={`/braid-styles/${s.slug}/`}>{s.name}</a>
+            </th>
+            {variant === 'hair' ? (
+              <>
+                <td class="num" data-label="Packs (medium, mid-back)">{s.defaultPacks}</td>
+                <td class="num" data-label="Modeled cost per pack">{formatMoney(s.packCost)}</td>
+                <td class="num" data-label="Modeled hair cost">{formatMoney(s.defaultPacks * s.packCost)}</td>
+              </>
+            ) : (
+              <>
+                <td class="num price-table__range" data-label="Typical range">
+                  {formatMoney(s.benchmark.low)}–{formatMoney(s.benchmark.high)}
+                </td>
+                <td class="num" data-label="Median">{formatMoney(s.benchmark.median)}</td>
+                <td class="num" data-label="Chair time">{fmtHours(s.defaultHours)}</td>
+                <td class="num" data-label="Hair packs">{s.defaultPacks}</td>
+              </>
+            )}
+            <td data-label="Data basis">
+              <span class:list={['basis', `basis--${s.benchmark.basis}`]}>
+                <i aria-hidden="true"></i>
+                {s.benchmark.basis === 'published' ? 'Published' : 'Modeled'}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    ))}
+  </table>
+</div>

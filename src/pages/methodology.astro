@@ -1,0 +1,287 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import LegalLayout from '../components/LegalLayout.astro';
+import {
+  styles,
+  states,
+  statesMeta,
+  sources,
+  sourcesMeta,
+  styleBySlug,
+  stateBySlug,
+} from '../lib/data.mjs';
+import {
+  SIZE_FACTORS,
+  LENGTH_OPTIONS,
+  DEFAULT_PRO_INPUTS,
+  DEFAULT_TAKE_HOME_INPUTS,
+  getMarketRange,
+  computeProQuote,
+  computeTakeHome,
+  formatMoney,
+  formatNumber,
+  formatPct,
+} from '../lib/calc.mjs';
+import { CONTACT_EMAIL, canonicalUrl } from '../lib/site.mjs';
+import { breadcrumbSchema } from '../lib/seo.mjs';
+
+const path = '/methodology/';
+const title = 'Methodology & Data: How BraidLedger Calculates Braid Prices';
+const description =
+  'Every formula, factor, assumption and source behind BraidLedger: published vs. modeled benchmarks, size and length multipliers, BEA state price levels, the braider quote engine and the take-home model.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Methodology', href: path },
+];
+
+const published = styles.filter((s: any) => s.benchmark.basis === 'published');
+const modeled = styles.filter((s: any) => s.benchmark.basis === 'modeled');
+const knotless = styleBySlug('knotless-braids');
+const ca = stateBySlug('california');
+const ar = stateBySlug('arkansas');
+const usRange = getMarketRange(knotless, 'medium', 'midback', { hairIncluded: true });
+const caRange = getMarketRange(knotless, 'medium', 'midback', { rpp: ca.rpp, hairIncluded: true });
+const arRange = getMarketRange(knotless, 'medium', 'midback', { rpp: ar.rpp, hairIncluded: true });
+const q = computeProQuote(knotless, 'medium', 'midback', { inputs: { ...DEFAULT_PRO_INPUTS } });
+const th = computeTakeHome({ ...DEFAULT_TAKE_HOME_INPUTS });
+
+const toc = [
+  { id: 'sources', label: 'Sources' },
+  { id: 'price-benchmarks', label: 'Price benchmarks' },
+  { id: 'model', label: 'Size, length & time model' },
+  { id: 'states', label: 'State price levels' },
+  { id: 'client-cost', label: 'Client cost ranges' },
+  { id: 'pro-formula', label: 'Braider quote formula' },
+  { id: 'take-home-formula', label: 'Take-home model' },
+  { id: 'rounding', label: 'Rounding & display' },
+  { id: 'limits', label: 'Limits & updates' },
+];
+
+const sizeRows = [
+  { id: 'large', label: 'Large' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'small', label: 'Small' },
+  { id: 'micro', label: 'Micro' },
+].map((s) => ({ ...s, ...(SIZE_FACTORS as any)[s.id] }));
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: title,
+    description,
+    url: canonicalUrl(path),
+    inLanguage: 'en-US',
+  },
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/methodology.png" imageAlt="BraidLedger methodology" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Methodology & data"
+      title="How every BraidLedger number is <em>made.</em>"
+      lede="This page documents the data, formulas, multipliers and assumptions behind the calculators, style pages and state pages. It is written so a braider, a journalist or a careful client can reproduce any figure on the site."
+      meta={[`${sources.length} cited sources`, `${published.length} published · ${modeled.length} modeled styles`, `BEA RPP ${statesMeta.year} · released Dec 2026`, 'Updated Dec 23, 2026']}
+    />
+  </div>
+
+  <LegalLayout toc={toc} updated="December 23, 2026">
+    <h2 id="sources">Sources</h2>
+    <p>
+      Every external figure used by BraidLedger traces to a source listed below or in the {sources.length}-entry source register. Price indexes are snapshots of publicly listed salon menus or published pricing guides; they are not audits and do not cover every market. All links were accessed in December 2026.
+    </p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption>Source register, accessed {sourcesMeta.accessed}. External links open in a new tab.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Source</th>
+            <th scope="col">Used for</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sources.map((s: any) => (
+            <tr>
+              <th scope="row">
+                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>
+                <br /><span style="font-weight: 400; color: var(--muted); font-size: 0.82em;">{s.publisher}</span>
+              </th>
+              <td>{s.usedFor}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">{sourcesMeta.note}</p>
+
+    <h2 id="price-benchmarks">Price benchmarks: published vs. modeled</h2>
+    <p>
+      Every style benchmark uses one reference appointment: <strong>medium size, mid-back length, standard pre-stretched synthetic hair included</strong>. BraidLedger publishes a low–high range and a median for each of the {styles.length} styles, in USD, as planning estimates rather than quotes.
+    </p>
+    <ul>
+      <li><strong>Published ({published.length} styles):</strong> the range comes from a published salon-menu index or pricing guide, normalized to the hair-included basis. The specific source is named on each style page and in the price tables.</li>
+      <li><strong>Modeled ({modeled.length} styles):</strong> no comparable public menu range was available, so BraidLedger estimates the range from the style’s typical chair time, hair-pack count, pack cost and the published ranges of closely related styles. Modeled rows are always labelled “Modeled” and are explicitly not market medians.</li>
+    </ul>
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption>Benchmark basis by style (medium, mid-back, standard synthetic hair included).</caption>
+        <thead>
+          <tr>
+            <th scope="col">Style</th>
+            <th scope="col">Typical US range</th>
+            <th scope="col">Median</th>
+            <th scope="col">Basis</th>
+          </tr>
+        </thead>
+        <tbody>
+          {styles.map((s: any) => (
+            <tr>
+              <th scope="row"><a href={`/braid-styles/${s.slug}/`}>{s.name}</a></th>
+              <td class="mono-cell">{formatMoney(s.benchmark.low)}–{formatMoney(s.benchmark.high)}</td>
+              <td class="mono-cell">{formatMoney(s.benchmark.median)}</td>
+              <td><span class:list={['basis', `basis--${s.benchmark.basis}`]}><i aria-hidden="true"></i>{s.benchmark.basis === 'published' ? 'Published' : 'Modeled'}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="model">Size, length &amp; time model</h2>
+    <p>
+      Each style has a base chair time ({knotless.name} uses {formatNumber(knotless.defaultHours, 1)} hours) and a base pack count ({knotless.defaultPacks} packs for the reference appointment). Size and length scale those bases with fixed multipliers. The same multipliers apply to every style so ranges stay comparable, but only the sizes listed for that style appear in its calculator controls (for example, micro is offered only for styles where it is commonly requested).
+    </p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption>Size multipliers, relative to medium = 1.00.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Size</th>
+            <th scope="col">Chair time</th>
+            <th scope="col">Hair packs</th>
+            <th scope="col">Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sizeRows.map((r) => (
+            <tr>
+              <th scope="row">{r.label}</th>
+              <td class="mono-cell">× {r.time.toFixed(2)}</td>
+              <td class="mono-cell">× {r.packs.toFixed(2)}</td>
+              <td class="mono-cell">× {r.price.toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption>Length multipliers, relative to mid-back = 1.00.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Finished length</th>
+            <th scope="col">Chair time</th>
+            <th scope="col">Hair packs</th>
+            <th scope="col">Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {LENGTH_OPTIONS.map((l) => (
+            <tr>
+              <th scope="row">{l.label}</th>
+              <td class="mono-cell">× {l.timeFactor.toFixed(2)}</td>
+              <td class="mono-cell">× {l.packFactor.toFixed(2)}</td>
+              <td class="mono-cell">× {l.priceFactor.toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Chair hours = style base hours × size time multiplier × length time multiplier, rounded to one decimal and floored at 0.5 hours. Hair packs = ceiling of style base packs × size pack multiplier × length pack multiplier (minimum 0). The client calculator shows a chair-time range of roughly −15% to +15% around the estimate, in half-hour steps.
+    </p>
+
+    <h2 id="states">State price levels</h2>
+    <p>
+      Braid prices follow local costs: booth rent, insurance, wages and services vary by state. BraidLedger adjusts its national ranges with the <strong>Regional Price Parities (RPP) by State</strong> published by the U.S. Bureau of Economic Analysis — {statesMeta.year} data, released December 10, 2026. RPP is expressed relative to the national average of 100 ({statesMeta.source}, {statesMeta.table}).
+    </p>
+    <div class="calc-formula-block">
+      State range = round to nearest $5 of (national range × state RPP ÷ 100)
+    </div>
+    <p>
+      The low and high ends are each scaled and rounded independently; the high end is kept at least $10 above the low end. For the reference knotless appointment (US {formatMoney(usRange.low)}–{formatMoney(usRange.high)}): {ca.name} ({ca.rpp.toFixed(1)}) gives {formatMoney(caRange.low)}–{formatMoney(caRange.high)}, and {ar.name} ({ar.rpp.toFixed(1)}) gives {formatMoney(arRange.low)}–{formatMoney(arRange.high)}. All {states.length} jurisdictions are listed in the <a href="/braid-cost/">braid costs by state</a> index.
+    </p>
+    <p>
+      RPPs are statewide averages. Metro-level costs can sit meaningfully above or below their state figure, so a range is context for comparing local quotes — not a price cap.
+    </p>
+
+    <h2 id="client-cost">Client cost ranges &amp; hair policy</h2>
+    <p>
+      The <a href="/braid-cost-calculator/">braid cost calculator</a> uses the same benchmark engine in hair-included mode. Hair-included range = national benchmark × size price multiplier × length price multiplier × state factor, rounded to $5 at each end.
+    </p>
+    <p>
+      When the user switches to “hair not included,” the modeled hair allowance is subtracted from each end before rounding: hair allowance = packs × modeled pack cost per pack × state factor, with a floor of $20 for the low end. The result approximates the service-only price a braider charges when the client brings hair. The calculator also reports the pack count so the client can budget separately, using a planning spread of roughly 0.67× to 1.33× the modeled pack cost to reflect brand and length differences.
+    </p>
+
+    <h2 id="pro-formula">Braider quote formula</h2>
+    <p>
+      The <a href="/braid-pricing-calculator/">braid pricing calculator</a> works from the braider’s costs outward. “Target hourly pay” is the money the braider wants each chair hour to earn before business overhead, card fees and income taxes.
+    </p>
+    <div class="calc-formula-block">
+      Labor = chair hours × target hourly pay<br />
+      Hair = packs × cost per pack (if hair is included; otherwise 0)<br />
+      Direct costs = hair + supplies + extras<br />
+      Overhead per hour = monthly overhead ÷ billable chair hours per month<br />
+      Overhead share = overhead per hour × chair hours<br />
+      Suggested quote = round to nearest $5 of (Labor + Direct costs + Overhead share) ÷ (1 − card fee % − profit buffer %)
+    </div>
+    <p>
+      Card fees and the profit buffer are percentages of the final price, so they are removed by dividing by the remainder rather than adding a percentage markup (the denominator is floored at 0.20). The fee is then fee % × suggested price; the profit line is whatever remains after labor, direct costs, overhead and the fee. Deposit = suggested price × deposit %, and balance = suggested price − deposit.
+    </p>
+    <p>
+      Default inputs for the worked example: {formatMoney(DEFAULT_PRO_INPUTS.hourlyTarget)}/hour target pay, {formatMoney(DEFAULT_PRO_INPUTS.overheadMonthly)} monthly overhead over {DEFAULT_PRO_INPUTS.billableHours} billable hours a month, {formatMoney(DEFAULT_PRO_INPUTS.supplies)} supplies, {formatPct(DEFAULT_PRO_INPUTS.feePct)} card fee, {formatPct(DEFAULT_PRO_INPUTS.marginPct)} profit buffer and a {formatPct(DEFAULT_PRO_INPUTS.depositPct)} deposit. For medium mid-back knotless braids with hair included this gives a suggested quote of <strong>{formatMoney(q.suggested)}</strong> (raw {formatMoney(q.rawPrice, { decimals: 2 })}): labor {formatMoney(q.labor, { decimals: 2 })} (${formatNumber(q.laborHourly, 2)}/hr), hair {formatMoney(q.hairCost, { decimals: 2 })}, supplies {formatMoney(q.breakdown.supplies, { decimals: 2 })}, overhead {formatMoney(q.overhead, { decimals: 2 })}, card fee {formatMoney(q.feeCost, { decimals: 2 })} and profit buffer {formatMoney(q.profit, { decimals: 2 })}. Effective hourly pay after costs, overhead and fees: {formatMoney(q.effectiveHourly, { decimals: 2 })}.
+    </p>
+    <p>
+      The market check compares the suggested price with the hair-included or hair-not-included state range, as appropriate. Above or below is information, not an error: a quote above the range may be justified by speed, experience, demand or included extras, and one below it may be underpricing.
+    </p>
+
+    <h2 id="take-home-formula">Take-home &amp; break-even model</h2>
+    <p>
+      The <a href="/braid-pricing-calculator/#take-home">take-home calculator</a> models a braider’s year at a simple average ticket. Defaults are a {formatMoney(DEFAULT_TAKE_HOME_INPUTS.ticket)} average ticket, {DEFAULT_TAKE_HOME_INPUTS.clientsPerWeek} clients a week for {DEFAULT_TAKE_HOME_INPUTS.weeksPerYear} weeks, {DEFAULT_TAKE_HOME_INPUTS.hoursPerClient} chair hours per client, {formatMoney(DEFAULT_TAKE_HOME_INPUTS.rentPerWeek)} weekly booth rent for {DEFAULT_TAKE_HOME_INPUTS.rentWeeks} weeks, {formatMoney(DEFAULT_TAKE_HOME_INPUTS.directCostPerClient)} direct costs per client, {formatMoney(DEFAULT_TAKE_HOME_INPUTS.monthlyOther)} monthly other costs, a {formatPct(DEFAULT_TAKE_HOME_INPUTS.cardFeePct)} card fee and a {formatPct(DEFAULT_TAKE_HOME_INPUTS.taxPct)} tax set-aside.
+    </p>
+    <div class="calc-formula-block">
+      Revenue = ticket × clients per week × working weeks<br />
+      Costs = rent + direct cost per client × clients + other monthly costs × 12 + revenue × card fee %<br />
+      Pre-tax profit = revenue − costs<br />
+      Tax set-aside = max(0, pre-tax profit) × tax %<br />
+      Take-home = pre-tax profit − tax set-aside<br />
+      Break-even clients per week = (annual rent + annual other costs) ÷ (working weeks × (ticket × (1 − card fee %) − direct cost per client))
+    </div>
+    <p>
+      Default output: {th.clientsPerYear} clients and {formatMoney(th.gross)} gross revenue, {formatMoney(th.rent)} rent, {formatMoney(th.direct)} direct costs, {formatMoney(th.other)} other costs and {formatMoney(th.cardFees, { decimals: 2 })} in card fees → {formatMoney(th.preTaxProfit, { decimals: 2 })} pre-tax profit, {formatMoney(th.taxSetAside, { decimals: 2 })} set aside for tax, and <strong>{formatMoney(th.takeHome, { decimals: 2 })}</strong> take-home ({formatMoney(th.monthlyTakeHome, { decimals: 2 })} a month, {formatMoney(th.weeklyTakeHome, { decimals: 2 })} a week, {formatMoney(th.hourlyTakeHome, { decimals: 2 })} per chair hour). Break-even is {th.breakEvenClientsPerWeek} clients a week. The tax set-aside is a planning reserve, not a tax calculation; consult a tax professional for your situation.
+    </p>
+
+    <h2 id="rounding">Rounding &amp; display</h2>
+    <ul>
+      <li>Money is USD. Whole-dollar amounts show no cents; amounts that carry cents show two decimal places.</li>
+      <li>Suggested braider quotes and market range endpoints are rounded to the nearest $5. Deposits, balances, card fees and breakdown lines are rounded to the cent.</li>
+      <li>Hair packs are rounded up to the next whole pack. Chair hours are shown to one decimal place.</li>
+      <li>Percentages are shown as entered or rounded to one decimal where needed. State price levels are shown to one decimal.</li>
+      <li>Server-rendered defaults match the browser-computed results because both run the same <code>src/lib/calc.mjs</code> module.</li>
+    </ul>
+
+    <h2 id="limits">Limits, corrections &amp; updates</h2>
+    <ul>
+      <li><strong>Not a quote or advice.</strong> Everything here is a planning estimate or general information. It is not a quote from any braider, and it is not tax, legal or financial advice. See the <a href="/disclaimer/">disclaimer</a>.</li>
+      <li><strong>Published ranges are snapshots.</strong> Salon menus change and often omit hair policy; we normalize to hair included and label the basis. Modeled ranges are clearly marked and are not collected market medians.</li>
+      <li><strong>State figures are statewide.</strong> Metro prices can differ substantially from a state’s RPP, and RPP measures overall regional prices rather than braiding specifically.</li>
+      <li><strong>Tax is a reserve only.</strong> Actual income tax, self-employment tax and sales tax depend on your situation and location.</li>
+      <li><strong>Updates.</strong> When the BEA releases new RPP data, a source closes, or a calculation changes, affected pages and this document are updated with a new date. Corrections: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</li>
+    </ul>
+  </LegalLayout>
+</BaseLayout>

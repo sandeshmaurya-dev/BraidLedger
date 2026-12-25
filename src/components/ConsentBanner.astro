@@ -1,0 +1,121 @@
+---
+/**
+ * Lightweight consent gate for optional third-party scripts (AdSense and
+ * Plausible analytics). If neither is configured, this component emits nothing
+ * and the site makes zero third-party requests.
+ *
+ * For EEA/UK traffic and Google AdSense, pair this with a Google-certified CMP
+ * (see README → "Ads, consent and privacy").
+ */
+import {
+  ADS_ENABLED,
+  ANALYTICS_ENABLED,
+  ADSENSE_CLIENT,
+  PLAUSIBLE_DOMAIN,
+  PLAUSIBLE_SRC,
+  CONSENT_STORAGE_KEY,
+} from '../lib/site.mjs';
+
+const needed = ADS_ENABLED || ANALYTICS_ENABLED;
+const cfg = {
+  ads: ADS_ENABLED,
+  adsClient: ADSENSE_CLIENT,
+  analytics: ANALYTICS_ENABLED,
+  analyticsDomain: PLAUSIBLE_DOMAIN,
+  analyticsSrc: PLAUSIBLE_SRC,
+  key: CONSENT_STORAGE_KEY,
+};
+---
+
+{needed && (
+  <div class="consent" id="consent-banner" role="dialog" aria-modal="false" aria-labelledby="consent-title" hidden data-consent-banner>
+    <div class="consent__body">
+      <p class="consent__eyebrow">Privacy choices</p>
+      <h2 class="consent__title" id="consent-title">A short question before we load anything optional</h2>
+      <p class="consent__text">
+        {ADS_ENABLED && 'With your permission we load Google AdSense to show ads that support free calculators. '}
+        {ANALYTICS_ENABLED && 'We also load privacy-friendly Plausible analytics to count page views. '}
+        If you choose essential only, the calculators still work and nothing optional loads. Read the <a href="/privacy/#cookies">privacy policy</a>.
+      </p>
+      <div class="consent__actions">
+        <button type="button" class="btn btn--light btn--sm" data-consent-choice="granted">Accept {ADS_ENABLED && ANALYTICS_ENABLED ? 'ads & analytics' : ADS_ENABLED ? 'ads' : 'analytics'}</button>
+        <button type="button" class="btn btn--outline-light btn--sm" data-consent-choice="denied">Essential only</button>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ cfg }}>
+    (function () {
+      var banner = document.querySelector('[data-consent-banner]');
+      if (!banner) return;
+      var KEY = cfg.key;
+      var loaded = false;
+
+      function read() {
+        try { return localStorage.getItem(KEY); } catch (e) { return null; }
+      }
+      function write(value) {
+        try { localStorage.setItem(KEY, value); } catch (e) {}
+      }
+      function loadOptional() {
+        if (loaded) return;
+        loaded = true;
+        window.adsbygoogle = window.adsbygoogle || [];
+        if (cfg.ads && cfg.adsClient) {
+          var ads = document.createElement('script');
+          ads.async = true;
+          ads.crossOrigin = 'anonymous';
+          ads.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(cfg.adsClient);
+          document.head.appendChild(ads);
+          document.querySelectorAll('ins.adsbygoogle').forEach(function () {
+            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+          });
+        }
+        if (cfg.analytics && cfg.analyticsDomain) {
+          var pa = document.createElement('script');
+          pa.defer = true;
+          pa.src = cfg.analyticsSrc;
+          pa.setAttribute('data-domain', cfg.analyticsDomain);
+          document.head.appendChild(pa);
+        }
+      }
+      function showBanner() {
+        banner.hidden = false;
+      }
+      function closeBanner() {
+        banner.hidden = true;
+      }
+
+      var stored = read();
+      if (stored === 'granted') {
+        loadOptional();
+      } else if (stored !== 'denied') {
+        showBanner();
+      }
+
+      banner.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-consent-choice]');
+        if (!button) return;
+        var choice = button.getAttribute('data-consent-choice');
+        var previous = read();
+        write(choice);
+        closeBanner();
+        if (choice === 'granted') {
+          loadOptional();
+        } else if (previous === 'granted') {
+          // Scripts already loaded cannot be unloaded cleanly; reload with consent denied.
+          window.location.reload();
+        }
+      });
+
+      document.querySelectorAll('[data-consent-open]').forEach(function (button) {
+        button.hidden = false;
+        button.addEventListener('click', function () {
+          showBanner();
+          var first = banner.querySelector('[data-consent-choice]');
+          if (first) first.focus();
+        });
+      });
+    })();
+  </script>
+)}

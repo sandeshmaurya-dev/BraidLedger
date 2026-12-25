@@ -1,0 +1,193 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageHero from '../../components/PageHero.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import PriceIndexTable from '../../components/PriceIndexTable.astro';
+import StyleCard from '../../components/StyleCard.astro';
+import FaqList from '../../components/FaqList.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { styles, groups, guideBySlug, stylesByGroup } from '../../lib/data.mjs';
+import { breadcrumbSchema, itemListSchema, faqSchema } from '../../lib/seo.mjs';
+
+const path = '/braid-styles/';
+const title = 'Braid Styles & Prices 2026: What 20 Braid Styles Cost';
+const description =
+  'Compare 2026 prices for 20 braid styles — knotless, box, boho, cornrows, twists and locs. Typical ranges, chair time and hair packs for medium, mid-back braids with hair included.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Braid styles', href: path },
+];
+
+const published = styles.filter((s: any) => s.benchmark.basis === 'published').length;
+const modeled = styles.length - published;
+
+const indexFaqs = [
+  {
+    q: 'What is the most expensive braid style?',
+    a: 'On a like-for-like basis — medium, mid-back, hair included — boho braids ($240–$350) and goddess braids ($220–$340) sit at the top because they combine braiding time with loose curls and extra hair. Locs and twist styles also price above basic box braids. Size and length still move the price more than the style name: a small waist-length set of almost any style costs more than a large shoulder-length set of a premium one.',
+  },
+  {
+    q: 'What are the cheapest braid styles?',
+    a: 'Simple cornrows ($60–$150), kids’ braids ($60–$160) and feed-in braids ($100–$220) are the most affordable because the appointments are short and use less hair. Stitch braids ($120–$240) and crochet braids ($120–$250) sit in the middle.',
+  },
+  {
+    q: 'Which styles can be done in micro size?',
+    a: 'Only knotless braids and box braids are listed with a micro size in our catalog, because those are the styles clients most often request with very small parts. Micro sets take the longest — often nine to twelve hours — and use the most hair, so they carry the highest prices.',
+  },
+];
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  itemListSchema({
+    name: 'Braid styles and 2026 price benchmarks',
+    items: styles.map((s: any) => ({ name: `${s.name} prices`, href: `/braid-styles/${s.slug}/` })),
+  }),
+  faqSchema(indexFaqs),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/styles.png" imageAlt="Braid style price index — 20 styles" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Braid style price guide · 2026"
+      title="What braids cost, <em>style by style.</em>"
+      lede={`Twenty protective styles, priced on the same basis: medium size, mid-back length, standard synthetic hair included. ${published} ranges come from published salon-menu data; ${modeled} are BraidLedger estimates from chair time, hair packs and nearby styles — and every row tells you which.`}
+      meta={[`${styles.length} styles in ${groups.length} groups`, 'Published vs. modeled labelled', 'US ranges · state adjustments on every style page']}
+    >
+      <div class="chip-row">
+        {groups.map((g: any) => (
+          <a class="chip" href={`#group-${g.id}`}>{g.label} <span aria-hidden="true">↓</span></a>
+        ))}
+        <a class="chip" href="#hair-packs">Hair packs &amp; cost</a>
+      </div>
+    </PageHero>
+  </div>
+
+  <!-- Price index -->
+  <section class="section section--tight section--flush-top" id="price-index">
+    <div class="container">
+      <div class="panel panel--flush price-panel">
+        <PriceIndexTable caption="US benchmarks for a medium, mid-back appointment with standard synthetic hair included. Ranges are planning estimates rounded to $5, not quotes. Use the style pages or the cost calculator to adjust for size, length and state." />
+      </div>
+      <div class="section-foot">
+        <p class="table-note">
+          <span class="basis basis--published"><i aria-hidden="true"></i>Published</span> = collected from salon menus or published pricing guides. <span class="basis basis--modeled"><i aria-hidden="true"></i>Modeled</span> = BraidLedger estimate from chair time, hair packs and nearby published styles. <a href="/methodology/">Read the methodology</a>.
+        </p>
+        <a class="link-arrow" href="/braid-cost-calculator/">
+          Estimate your appointment
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot placement="top" class="container" />
+
+  <!-- Style groups -->
+  <section class="section section--tight">
+    <div class="container">
+      {groups.map((group: any, gi: number) => {
+        const items = stylesByGroup(group.id);
+        return (
+          <div class="style-group" id={`group-${group.id}`}>
+            <div class="category-block__head">
+              <h2>{group.label}</h2>
+              <span>{items.length} styles · medium mid-back ranges</span>
+            </div>
+            <p class="style-group__blurb">{group.blurb}</p>
+            <div class="style-grid">
+              {items.map((s: any) => <StyleCard style={s} />)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Hair packs -->
+  <section class="section section--paper" id="hair-packs">
+    <div class="container">
+      <SectionHead
+        eyebrow="Hair packs & cost"
+        title="How much hair each style <em>takes.</em>"
+        note="Packs are for a medium, mid-back appointment using standard synthetic hair; cost per pack is BraidLedger's modeled planning price. Curly pieces, bundles and human-hair blends are counted separately — ask your braider for the exact list before you shop."
+        actionHref="/guides/braiding-hair-packs-guide/"
+        actionLabel="Read the hair packs guide"
+      />
+      <PriceIndexTable variant="hair" caption="Estimated packs and hair cost for a medium, mid-back appointment. Hair cost = packs × modeled cost per pack." />
+      <p class="table-note">Buying your own hair? Packs vary by brand and length, so a “6 pack” set can cost noticeably more in one brand than another. Take the pack count and length to your beauty supply store, and buy one extra pack when you are between sizes.</p>
+    </div>
+  </section>
+
+  <!-- How to read -->
+  <section class="section">
+    <div class="container">
+      <SectionHead
+        eyebrow="How to read these prices"
+        title="Three rules before you compare <em>two quotes.</em>"
+        note="A range is only useful if you know what it includes. Every style page follows the same conventions so you can compare like with like."
+      />
+      <div class="info-grid">
+        <article class="info-card">
+          <span class="info-card__no">Rule 01 · Same basis</span>
+          <h3>Medium, mid-back, hair included</h3>
+          <p>
+            Every benchmark starts from the same reference appointment: medium-sized parts, braids reaching the middle of the back, and standard pre-stretched synthetic hair included. Size and length then scale from that reference using the factors documented in the methodology.
+          </p>
+          <p class="info-card__aside">Small and long can cost 2–3× a large, short set of the same style.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__no">Rule 02 · Source</span>
+          <h3>Published or modeled — never hidden</h3>
+          <p>
+            A green “Published” label means the range comes from collected salon-menu data, normalized to include standard synthetic hair. A blue “Modeled” label means BraidLedger estimated it from chair time, hair packs and nearby published styles. Modeled ranges are planning estimates, not market medians.
+          </p>
+          <p class="info-card__aside">Sources and access dates are listed on every style page and on the methodology page.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__no">Rule 03 · Place</span>
+          <h3>Your state moves the number</h3>
+          <p>
+            National ranges assume the US average price level. State pages apply the US Bureau of Economic Analysis regional price parity for that state, which moves ranges by roughly 10–15% either way — California up, Arkansas down. Metros within a state can differ again.
+          </p>
+          <p class="info-card__aside"><a href="/braid-cost/">Browse all 50 states + DC</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section--paper" id="faq">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <p class="eyebrow">Style questions</p>
+          <h2 class="section-title">Which styles cost the <em>most?</em></h2>
+          <p class="faq-layout__note">
+            For the full breakdown by size, length and hair policy, read <a href="/guides/how-much-do-braids-cost/">how much do braids cost?</a>
+          </p>
+        </div>
+        <div>
+          <FaqList faqs={indexFaqs} />
+          <p class="table-note" style="margin-top: 22px;">
+            Braider? The <a href="/braid-pricing-calculator/">pricing calculator</a> turns your hours and costs into a quote — or start with <a href="/guides/how-much-to-charge-for-braids/">how much to charge for braids</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Free · no sign-up · 20 styles · 50 states"
+    title="Find your style. See your <em>range.</em>"
+    text="The cost calculator asks for four choices — style, size, length and state — and returns a realistic price range with and without hair, chair time and packs."
+    href="/braid-cost-calculator/"
+    label="Open the cost calculator"
+    secondaryHref="/braid-pricing-calculator/"
+    secondaryLabel="I'm a braider"
+  />
+</BaseLayout>

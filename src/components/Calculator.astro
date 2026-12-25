@@ -1,0 +1,773 @@
+---
+/**
+ * Braider pricing calculator.
+ * Server-renders the default quote (medium mid-back knotless braids) so the
+ * page is useful before JavaScript loads; the client script re-computes live.
+ */
+import {
+  styles,
+  states,
+  styleBySlug,
+  groups,
+} from '../lib/data.mjs';
+import {
+  DEFAULT_PRO_INPUTS,
+  LENGTH_OPTIONS,
+  getSizeOptions,
+  computeProQuote,
+  formatMoney,
+  formatNumber,
+  formatPct,
+  marketSentence,
+} from '../lib/calc.mjs';
+
+const defaultStyle = styleBySlug('knotless-braids');
+const initialQuote = computeProQuote(defaultStyle, 'medium', 'midback', { inputs: { ...DEFAULT_PRO_INPUTS } });
+const initialSizes = getSizeOptions(defaultStyle);
+const defaultHairIncluded = initialQuote.inputs.hairIncluded;
+const statesByName = [...states].sort((a, b) => a.name.localeCompare(b.name));
+const groupedStyles = groups.map((g) => ({ ...g, items: styles.filter((s) => s.group === g.id) }));
+
+const SIZE_SHORT = { large: 'Large', medium: 'Medium', small: 'Small', micro: 'Micro' } as Record<string, string>;
+
+const initialRows = [
+  { cls: 'labor', label: `Labor · ${formatNumber(initialQuote.inputs.hours, 1)} hrs × ${formatMoney(initialQuote.inputs.hourlyTarget)}`, amount: initialQuote.labor },
+  { cls: 'hair', label: `Hair · ${initialQuote.packs} packs × ${formatMoney(initialQuote.inputs.packCost, { decimals: 2 })}`, amount: initialQuote.hairCost },
+  { cls: 'supplies', label: 'Supplies & add-ons', amount: initialQuote.breakdown.supplies },
+  { cls: 'overhead', label: `Overhead · ${formatMoney(initialQuote.overheadPerHour, { decimals: 2 })}/hr × ${formatNumber(initialQuote.inputs.hours, 1)}`, amount: initialQuote.breakdown.overhead },
+  { cls: 'fees', label: `Card fee · ${formatPct(initialQuote.inputs.feePct)}`, amount: initialQuote.feeCost },
+  { cls: 'profit', label: 'Profit after fees & costs', amount: initialQuote.breakdown.profit },
+];
+
+const initialDomain = (() => {
+  const low = initialQuote.range.low;
+  const high = initialQuote.range.high;
+  const price = initialQuote.suggested;
+  const min = Math.min(low * 0.6, price * 0.85);
+  const max = Math.max(high * 1.25, price * 1.15, min + 50);
+  return {
+    min,
+    max,
+    bandLeft: ((low - min) / (max - min)) * 100,
+    bandWidth: ((high - low) / (max - min)) * 100,
+    pinLeft: Math.min(100, Math.max(0, ((price - min) / (max - min)) * 100)),
+  };
+})();
+
+const initialSpec = `Medium · Mid-back length · ${defaultHairIncluded ? 'hair included' : 'hair not included'} · US average`;
+const initialSentence = marketSentence(initialQuote.market);
+---
+
+<section class="calc" id="calculator" data-calc="pro" aria-label="Braid pricing calculator">
+  <div class="calc__grid">
+    <form class="calc__form" id="pro-form" novalidate autocomplete="off">
+      <fieldset class="calc-step">
+        <legend><span class="step-no">01</span> The service</legend>
+
+        <div class="field form-grid">
+          <label for="pro-style">Braid style</label>
+          <div class="select">
+            <select id="pro-style" data-style>
+              {groupedStyles.map((g) => (
+                <optgroup label={g.label}>
+                  {g.items.map((s) => <option value={s.slug} selected={s.slug === 'knotless-braids'}>{s.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div class="field form-grid">
+          <span class="field-label" id="pro-size-label">Size</span>
+          <div class="seg" role="group" aria-labelledby="pro-size-label" data-size-group>
+            {initialSizes.map((s: any) => (
+              <button type="button" class="seg__btn" data-size={s.id} aria-pressed={s.id === 'medium' ? 'true' : 'false'}>{s.label}</button>
+            ))}
+          </div>
+        </div>
+
+        <div class="field form-grid">
+          <span class="field-label" id="pro-length-label">Finished length</span>
+          <div class="seg" role="group" aria-labelledby="pro-length-label" data-length-group>
+            {LENGTH_OPTIONS.map((l) => (
+              <button type="button" class="seg__btn" data-length={l.id} aria-pressed={l.id === 'midback' ? 'true' : 'false'}>{l.label}</button>
+            ))}
+          </div>
+        </div>
+
+        <div class="field form-grid">
+          <label class="switch" for="pro-hair">
+            <input type="checkbox" id="pro-hair" data-hair checked />
+            <span class="switch__text">Hair included in the quote</span>
+          </label>
+          <p class="hint" data-hair-hint>Quote includes about {initialQuote.packs} packs of standard synthetic hair. Switch off to quote labor and supplies only.</p>
+        </div>
+
+        <div class="calc-estimate">
+          <span>Auto estimate: <strong data-auto-est>6.0 hrs · 6 packs</strong></span>
+          <button type="button" class="link-btn" data-reset-estimate hidden>Reset to estimate</button>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="pro-hours">Chair hours</label>
+            <div class="input">
+              <input id="pro-hours" type="number" inputmode="decimal" step="0.1" min="0.5" max="24" value="6" data-service="hours" />
+              <span class="input__suffix">hrs</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pro-packs">Hair packs</label>
+            <div class="input">
+              <input id="pro-packs" type="number" inputmode="numeric" step="1" min="0" max="60" value="6" data-service="packs" />
+              <span class="input__suffix">packs</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pro-packcost">Cost per pack</label>
+            <div class="input">
+              <span class="input__affix">$</span>
+              <input id="pro-packcost" type="number" inputmode="decimal" step="0.25" min="0" max="200" value="6" data-service="packCost" />
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="calc-step">
+        <legend><span class="step-no">02</span> Your pay &amp; overhead</legend>
+        <div class="field-row">
+          <div class="field">
+            <label for="pro-hourly">Target pay per hour</label>
+            <div class="input">
+              <span class="input__affix">$</span>
+              <input id="pro-hourly" type="number" inputmode="decimal" step="1" min="0" max="2000" value={DEFAULT_PRO_INPUTS.hourlyTarget} data-setting="hourly" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="pro-overhead">Monthly overhead</label>
+            <div class="input">
+              <span class="input__affix">$</span>
+              <input id="pro-overhead" type="number" inputmode="decimal" step="10" min="0" max="100000" value={DEFAULT_PRO_INPUTS.overheadMonthly} data-setting="overhead" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="pro-billable">Billable hours / month</label>
+            <div class="input">
+              <input id="pro-billable" type="number" inputmode="decimal" step="1" min="1" max="400" value={DEFAULT_PRO_INPUTS.billableHours} data-setting="billable" />
+              <span class="input__suffix">hrs</span>
+            </div>
+          </div>
+        </div>
+        <div class="field-row field-row--2 field-row--spaced">
+          <div class="field">
+            <label for="pro-supplies">Supplies per client</label>
+            <div class="input">
+              <span class="input__affix">$</span>
+              <input id="pro-supplies" type="number" inputmode="decimal" step="1" min="0" max="2000" value={DEFAULT_PRO_INPUTS.supplies} data-setting="supplies" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="pro-extras">Add-ons / extras cost</label>
+            <div class="input">
+              <span class="input__affix">$</span>
+              <input id="pro-extras" type="number" inputmode="decimal" step="1" min="0" max="5000" value={DEFAULT_PRO_INPUTS.extrasCost} data-setting="extras" />
+            </div>
+          </div>
+        </div>
+        <p class="hint hint--box">Overhead includes rent, insurance, booking tools, phone and other monthly business costs. Divide by the hours you can realistically fill, not every hour in the month.</p>
+      </fieldset>
+
+      <fieldset class="calc-step">
+        <legend><span class="step-no">03</span> Fees, margin &amp; deposit</legend>
+        <div class="field-row">
+          <div class="field">
+            <label for="pro-fee">Card / processing fee</label>
+            <div class="input">
+              <input id="pro-fee" type="number" inputmode="decimal" step="0.1" min="0" max="15" value={DEFAULT_PRO_INPUTS.feePct} data-setting="fee" />
+              <span class="input__suffix">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pro-margin">Profit buffer</label>
+            <div class="input">
+              <input id="pro-margin" type="number" inputmode="decimal" step="1" min="0" max="60" value={DEFAULT_PRO_INPUTS.marginPct} data-setting="margin" />
+              <span class="input__suffix">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pro-deposit">Deposit</label>
+            <div class="input">
+              <input id="pro-deposit" type="number" inputmode="decimal" step="5" min="0" max="100" value={DEFAULT_PRO_INPUTS.depositPct} data-setting="deposit" />
+              <span class="input__suffix">%</span>
+            </div>
+          </div>
+        </div>
+        <div class="field form-grid field--spaced">
+          <label for="pro-state">State price level <span class="label-note">(optional)</span></label>
+          <div class="select">
+            <select id="pro-state" data-state>
+              <option value="" selected>US average — no state adjustment</option>
+              {statesByName.map((s) => (
+                <option value={s.slug}>{s.name} · {s.rpp.toFixed(1)}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="calc-form-foot">
+        <button type="button" class="link-btn" data-reset-settings>Reset saved settings</button>
+        <span class="hint">Your targets are saved in this browser only. Nothing is sent to a server.</span>
+      </div>
+    </form>
+
+    <div class="calc__result">
+      <aside class="sheet" id="quote-sheet" data-sheet aria-label="Quote sheet">
+        <div class="sheet__head">
+          <span>Quote sheet · BL-2601</span>
+          <span class="sheet__draft">Draft</span>
+        </div>
+        <h2 class="sheet__title" data-out-title>Medium knotless braids</h2>
+        <p class="sheet__spec" data-out-spec>{initialSpec}</p>
+
+        <div class="sheet__total">
+          <span class="sheet__total-label">Suggested quote</span>
+          <span class="sheet__amount" data-out-price aria-live="polite" aria-atomic="true">{formatMoney(initialQuote.suggested)}</span>
+        </div>
+        <div class="sheet__split">
+          <div>
+            <span>Deposit ({formatPct(DEFAULT_PRO_INPUTS.depositPct)})</span>
+            <strong data-out-deposit>{formatMoney(initialQuote.deposit, { decimals: 2 })}</strong>
+          </div>
+          <div>
+            <span>Balance at appointment</span>
+            <strong data-out-balance>{formatMoney(initialQuote.balance, { decimals: 2 })}</strong>
+          </div>
+        </div>
+
+        <span class="sheet__section-label">Where the money goes</span>
+        <div class="sheet__bar" aria-hidden="true" data-out-bar>
+          {initialRows.map((row) => (
+            <span class={`seg-${row.cls}`} style={`width:${Math.max(0, (row.amount / initialQuote.suggested) * 100).toFixed(2)}%`}></span>
+          ))}
+        </div>
+        <ul class="sheet__legend" data-out-rows>
+          {initialRows.map((row) => (
+            <li class="legend-item">
+              <i class={`seg-${row.cls}`}></i>
+              <span>{row.label}</span>
+              <strong>{formatMoney(row.amount, { decimals: 2 })}</strong>
+            </li>
+          ))}
+        </ul>
+
+        <div class="sheet__stats">
+          <div class="stat-box">
+            <span>Effective pay per hour</span>
+            <strong data-out-hourly>{formatMoney(initialQuote.effectiveHourly, { decimals: 2 })}</strong>
+          </div>
+          <div class="stat-box">
+            <span>Cash floor (break-even with fees)</span>
+            <strong data-out-floor>{formatMoney(initialQuote.cashFloor)}</strong>
+          </div>
+        </div>
+
+        <div class="sheet__market">
+          <div class="market-head">
+            <span class="sheet__section-label" data-out-market-label>US market range</span>
+            <strong class="market-range" data-out-range>{formatMoney(initialQuote.range.low)}–{formatMoney(initialQuote.range.high)}</strong>
+          </div>
+          <div class="market-track" aria-hidden="true">
+            <span class="market-band" data-out-band style={`left:${initialDomain.bandLeft.toFixed(2)}%;width:${initialDomain.bandWidth.toFixed(2)}%`}></span>
+            <span class="market-pin" data-out-pin style={`left:${initialDomain.pinLeft.toFixed(2)}%`}></span>
+          </div>
+          <div class="market-scale" aria-hidden="true">
+            <span data-out-scale-min>{formatMoney(Math.round(initialDomain.min / 5) * 5)}</span>
+            <span data-out-scale-max>{formatMoney(Math.round(initialDomain.max / 5) * 5)}</span>
+          </div>
+          <p class="market-note" data-out-market data-status={initialQuote.market.status}>{initialSentence}</p>
+        </div>
+
+        <div class="sheet__actions">
+          <button type="button" class="btn btn--primary btn--sm" data-copy>
+            Copy client quote
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.5 4.5v-2a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h2" stroke="currentColor" stroke-width="1.4"/></svg>
+          </button>
+          <button type="button" class="btn btn--ghost btn--sm" data-print>Print / save PDF</button>
+        </div>
+        <p class="sheet__fine">Planning estimate, not a binding quote. Taxes are not included in the suggested price. Market ranges are hair-included {defaultHairIncluded ? '' : 'or service-only '}benchmarks rounded to $5.</p>
+      </aside>
+    </div>
+  </div>
+
+  <div class="mobile-bar" data-mobile-bar aria-hidden="true">
+    <div>
+      <span>Suggested quote</span>
+      <strong data-bar-price>{formatMoney(initialQuote.suggested)}</strong>
+    </div>
+    <a class="btn btn--primary btn--sm" href="#quote-sheet">View quote</a>
+  </div>
+</section>
+
+<script>
+  import {
+    DEFAULT_PRO_INPUTS,
+    LENGTH_OPTIONS,
+    getSizeOptions,
+    computeProQuote,
+    computeHours,
+    computePacks,
+    formatMoney,
+    formatNumber,
+    formatPct,
+    marketSentence,
+    buildQuoteText,
+  } from '../lib/calc.mjs';
+  import stylesData from '../data/styles.json';
+  import statesData from '../data/states.json';
+  import { PRO_STORAGE_KEY } from '../lib/site.mjs';
+
+  const SIZE_SHORT: Record<string, string> = { large: 'Large', medium: 'Medium', small: 'Small', micro: 'Micro' };
+  const SETTING_KEYS = ['hourly', 'overhead', 'billable', 'supplies', 'extras', 'fee', 'margin', 'deposit'] as const;
+  const SERVICE_INPUT_KEYS = ['hours', 'packs', 'packCost'] as const;
+  const QUOTE_INPUT_KEY: Record<string, string> = {
+    hourly: 'hourlyTarget',
+    overhead: 'overheadMonthly',
+    billable: 'billableHours',
+    supplies: 'supplies',
+    extras: 'extrasCost',
+    fee: 'feePct',
+    margin: 'marginPct',
+    deposit: 'depositPct',
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-calc="pro"]');
+  if (root) {
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
+    const $$ = <T extends HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+    const styles = stylesData.styles as any[];
+    const states = statesData.states as any[];
+
+    const defaults = {
+      hourly: DEFAULT_PRO_INPUTS.hourlyTarget,
+      overhead: DEFAULT_PRO_INPUTS.overheadMonthly,
+      billable: DEFAULT_PRO_INPUTS.billableHours,
+      supplies: DEFAULT_PRO_INPUTS.supplies,
+      extras: DEFAULT_PRO_INPUTS.extrasCost,
+      fee: DEFAULT_PRO_INPUTS.feePct,
+      margin: DEFAULT_PRO_INPUTS.marginPct,
+      deposit: DEFAULT_PRO_INPUTS.depositPct,
+    };
+
+    const state: any = {
+      styleSlug: 'knotless-braids',
+      sizeId: 'medium',
+      lengthId: 'midback',
+      hairIncluded: true,
+      hours: null,
+      packs: null,
+      packCost: null,
+      ...defaults,
+      state: '',
+    };
+
+    // 1) Saved settings (device only)
+    try {
+      const saved = JSON.parse(localStorage.getItem(PRO_STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        for (const key of SETTING_KEYS) {
+          const value = Number(saved[key]);
+          if (saved[key] !== undefined && saved[key] !== null && saved[key] !== '' && Number.isFinite(value)) state[key] = value;
+        }
+        if (typeof saved.state === 'string') state.state = saved.state;
+      }
+    } catch { /* storage can be blocked; carry on with defaults */ }
+
+    // 2) URL params win over saved settings so shared links reproduce a quote
+    const params = new URLSearchParams(window.location.search);
+    const numParam = (name: string): number | null => {
+      const raw = params.get(name);
+      if (raw === null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    };
+    const styleParam = params.get('style');
+    if (styleParam && styles.some((s) => s.slug === styleParam)) state.styleSlug = styleParam;
+    const sizeParam = params.get('size');
+    if (sizeParam) state.sizeId = sizeParam;
+    const lengthParam = params.get('length');
+    if (lengthParam && LENGTH_OPTIONS.some((l) => l.id === lengthParam)) state.lengthId = lengthParam;
+    const hairParam = params.get('hair');
+    if (hairParam !== null) state.hairIncluded = !(hairParam === '0' || hairParam === 'false');
+    const paramMap: [string, string][] = [
+      ['hours', 'hours'], ['packs', 'packs'], ['packCost', 'packCost'],
+      ['hourly', 'hourly'], ['overhead', 'overhead'], ['billable', 'billable'],
+      ['supplies', 'supplies'], ['extras', 'extras'], ['fee', 'fee'], ['margin', 'margin'], ['deposit', 'deposit'],
+      ['state', 'state'],
+    ];
+    for (const [param, key] of paramMap) {
+      if (key === 'state') {
+        const s = params.get('state');
+        if (s !== null) state.state = s;
+        continue;
+      }
+      const value = numParam(param);
+      if (value !== null) state[key] = value;
+    }
+
+    const styleSelect = $<HTMLSelectElement>('#pro-style');
+    const hairInput = $<HTMLInputElement>('#pro-hair');
+    const stateSelect = $<HTMLSelectElement>('#pro-state');
+    const sizeGroup = $<HTMLElement>('[data-size-group]');
+    const lengthGroup = $<HTMLElement>('[data-length-group]');
+    const serviceInputs = $$<HTMLInputElement>('[data-service]');
+    const settingInputs = $$<HTMLInputElement>('[data-setting]');
+
+    const els = {
+      title: $<HTMLElement>('[data-out-title]'),
+      spec: $<HTMLElement>('[data-out-spec]'),
+      price: $<HTMLElement>('[data-out-price]'),
+      deposit: $<HTMLElement>('[data-out-deposit]'),
+      balance: $<HTMLElement>('[data-out-balance]'),
+      bar: $<HTMLElement>('[data-out-bar]'),
+      rows: $<HTMLElement>('[data-out-rows]'),
+      hourly: $<HTMLElement>('[data-out-hourly]'),
+      floor: $<HTMLElement>('[data-out-floor]'),
+      marketLabel: $<HTMLElement>('[data-out-market-label]'),
+      range: $<HTMLElement>('[data-out-range]'),
+      band: $<HTMLElement>('[data-out-band]'),
+      pin: $<HTMLElement>('[data-out-pin]'),
+      scaleMin: $<HTMLElement>('[data-out-scale-min]'),
+      scaleMax: $<HTMLElement>('[data-out-scale-max]'),
+      market: $<HTMLElement>('[data-out-market]'),
+      hairHint: $<HTMLElement>('[data-hair-hint]'),
+      autoEst: $<HTMLElement>('[data-auto-est]'),
+      resetEstimate: $<HTMLButtonElement>('[data-reset-estimate]'),
+      barPrice: $<HTMLElement>('[data-bar-price]'),
+      copy: $<HTMLButtonElement>('[data-copy]'),
+      print: $<HTMLButtonElement>('[data-print]'),
+      resetSettings: $<HTMLButtonElement>('[data-reset-settings]'),
+    };
+
+    const currentStyle = () => styles.find((s) => s.slug === state.styleSlug) || styles[0];
+    const currentState = () => states.find((s) => s.slug === state.state) || null;
+    const autoHours = () => computeHours(currentStyle(), state.sizeId, state.lengthId);
+    const autoPacks = () => computePacks(currentStyle(), state.sizeId, state.lengthId);
+
+    let lastQuote: any = null;
+    let lastStyle: any = null;
+
+    function sanitize() {
+      const style = currentStyle();
+      if (!style.sizes.some((s: any) => s.id === state.sizeId)) state.sizeId = 'medium';
+      if (!LENGTH_OPTIONS.some((l) => l.id === state.lengthId)) state.lengthId = 'midback';
+      if (state.state && !states.some((s) => s.slug === state.state)) state.state = '';
+      for (const key of SETTING_KEYS) {
+        if (!Number.isFinite(Number(state[key]))) state[key] = (defaults as any)[key];
+      }
+    }
+
+    function renderSizeButtons() {
+      const style = currentStyle();
+      sizeGroup.innerHTML = getSizeOptions(style)
+        .map((s: any) => `<button type="button" class="seg__btn" data-size="${s.id}" aria-pressed="${s.id === state.sizeId ? 'true' : 'false'}">${s.label}</button>`)
+        .join('');
+      $$<HTMLButtonElement>('[data-length]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.length === state.lengthId)));
+    }
+
+    function syncControls(useQuoteValues = false) {
+      const style = currentStyle();
+      const q = lastQuote;
+      styleSelect.value = state.styleSlug;
+      hairInput.checked = state.hairIncluded;
+      stateSelect.value = state.state;
+      renderSizeButtons();
+      $$<HTMLButtonElement>('[data-length]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.length === state.lengthId)));
+
+      for (const input of serviceInputs) {
+        const key = input.dataset.service as string;
+        let value: number;
+        if (useQuoteValues && q) {
+          value = key === 'hours' ? q.inputs.hours : key === 'packs' ? q.inputs.packs : q.inputs.packCost;
+        } else {
+          value = key === 'hours' ? state.hours ?? autoHours() : key === 'packs' ? state.packs ?? autoPacks() : state.packCost ?? style.packCost;
+        }
+        input.value = String(key === 'packs' ? Math.round(value) : Number(value.toFixed(2)));
+      }
+      for (const input of settingInputs) {
+        const key = input.dataset.setting as string;
+        let value: number;
+        if (useQuoteValues && q) value = q.inputs[QUOTE_INPUT_KEY[key]];
+        else value = state[key];
+        input.value = String(Number(Number(value).toFixed(2)));
+      }
+    }
+
+    function writeUrl() {
+      const p = new URLSearchParams();
+      p.set('style', state.styleSlug);
+      p.set('size', state.sizeId);
+      p.set('length', state.lengthId);
+      p.set('hair', state.hairIncluded ? '1' : '0');
+      if (state.hours !== null) p.set('hours', String(state.hours));
+      if (state.packs !== null) p.set('packs', String(state.packs));
+      if (state.packCost !== null) p.set('packCost', String(state.packCost));
+      for (const key of SETTING_KEYS) {
+        const paramName = key === 'hourly' ? 'hourly' : key;
+        p.set(paramName, String(state[key]));
+      }
+      if (state.state) p.set('state', state.state);
+      const url = `${window.location.pathname}?${p.toString()}${window.location.hash}`;
+      window.history.replaceState(null, '', url);
+    }
+
+    function saveSettings() {
+      try {
+        const payload: Record<string, any> = { state: state.state };
+        for (const key of SETTING_KEYS) payload[key] = state[key];
+        localStorage.setItem(PRO_STORAGE_KEY, JSON.stringify(payload));
+      } catch { /* ignore blocked storage */ }
+    }
+
+    function update() {
+      const style = currentStyle();
+      const stateObj = currentState();
+      const size = getSizeOptions(style).find((s: any) => s.id === state.sizeId) || getSizeOptions(style)[0];
+      const length = LENGTH_OPTIONS.find((l) => l.id === state.lengthId) || LENGTH_OPTIONS[1];
+      const inputs: Record<string, any> = {
+        hourlyTarget: state.hourly,
+        overheadMonthly: state.overhead,
+        billableHours: state.billable,
+        supplies: state.supplies,
+        extrasCost: state.extras,
+        feePct: state.fee,
+        marginPct: state.margin,
+        depositPct: state.deposit,
+        hairIncluded: state.hairIncluded,
+      };
+      if (state.hours !== null) inputs.hours = state.hours;
+      if (state.packs !== null) inputs.packs = state.packs;
+      if (state.packCost !== null) inputs.packCost = state.packCost;
+
+      const q = computeProQuote(style, state.sizeId, state.lengthId, { inputs, rpp: stateObj ? stateObj.rpp : null });
+      lastQuote = q;
+      lastStyle = style;
+
+      // Title + spec
+      els.title.textContent = `${SIZE_SHORT[state.sizeId] || 'Medium'} ${style.name.toLowerCase()}`;
+      els.spec.textContent = `${size.label} · ${length.label} length · ${state.hairIncluded ? 'hair included' : 'hair not included'} · ${stateObj ? stateObj.name : 'US average'}`;
+
+      // Headline numbers
+      els.price.textContent = formatMoney(q.suggested);
+      els.deposit.textContent = formatMoney(q.deposit, { decimals: 2 });
+      els.balance.textContent = formatMoney(q.balance, { decimals: 2 });
+      els.price.closest('.sheet__total')?.querySelector('.sheet__total-label');
+      els.hourly.textContent = formatMoney(q.effectiveHourly, { decimals: 2 });
+      els.floor.textContent = formatMoney(q.cashFloor);
+      els.barPrice.textContent = formatMoney(q.suggested);
+
+      // Deposit % label
+      const depositLabel = els.deposit.parentElement?.querySelector('span');
+      if (depositLabel) depositLabel.textContent = state.hairIncluded ? `Deposit (${formatPct(q.inputs.depositPct)})` : `Deposit (${formatPct(q.inputs.depositPct)})`;
+
+      // Breakdown
+      const rows = [
+        { cls: 'labor', label: `Labor · ${formatNumber(q.inputs.hours, 1)} hrs × ${formatMoney(q.inputs.hourlyTarget)}`, amount: q.labor },
+        {
+          cls: 'hair',
+          label: q.inputs.hairIncluded
+            ? `Hair · ${q.packs} packs × ${formatMoney(q.inputs.packCost, { decimals: 2 })}`
+            : `Hair · client supplies ${q.packs} packs`,
+          amount: q.hairCost,
+        },
+        { cls: 'supplies', label: 'Supplies & add-ons', amount: q.breakdown.supplies },
+        { cls: 'overhead', label: `Overhead · ${formatMoney(q.overheadPerHour, { decimals: 2 })}/hr × ${formatNumber(q.inputs.hours, 1)}`, amount: q.breakdown.overhead },
+        { cls: 'fees', label: `Card fee · ${formatPct(q.inputs.feePct)}`, amount: q.feeCost },
+        { cls: 'profit', label: 'Profit after fees & costs', amount: q.breakdown.profit },
+      ];
+      els.rows.innerHTML = rows
+        .map(
+          (r) =>
+            `<li class="legend-item"><i class="seg-${r.cls}"></i><span>${r.label}</span><strong>${formatMoney(r.amount, { decimals: 2 })}</strong></li>`
+        )
+        .join('');
+      els.bar.innerHTML = rows
+        .map((r) => `<span class="seg-${r.cls}" style="width:${Math.max(0, (r.amount / Math.max(1, q.suggested)) * 100).toFixed(2)}%"></span>`)
+        .join('');
+
+      // Market range
+      const low = q.range.low;
+      const high = q.range.high;
+      const price = q.suggested;
+      const dMin = Math.min(low * 0.6, price * 0.85);
+      const dMax = Math.max(high * 1.25, price * 1.15, dMin + 50);
+      const pct = (v: number) => Math.min(100, Math.max(0, ((v - dMin) / (dMax - dMin)) * 100));
+      els.range.textContent = `${formatMoney(low)}–${formatMoney(high)}`;
+      els.marketLabel.textContent = stateObj ? `${stateObj.name} market range` : 'US market range';
+      els.band.style.left = `${pct(low).toFixed(2)}%`;
+      els.band.style.width = `${Math.max(0, pct(high) - pct(low)).toFixed(2)}%`;
+      els.pin.style.left = `${pct(price).toFixed(2)}%`;
+      els.scaleMin.textContent = formatMoney(Math.round(dMin / 5) * 5);
+      els.scaleMax.textContent = formatMoney(Math.round(dMax / 5) * 5);
+      els.market.textContent = `${marketSentence(q.market)}${stateObj ? '' : ' National range; choose a state to adjust.'}${q.inputs.hairIncluded ? '' : ' Compared with a service-only range.'}`;
+      els.market.dataset.status = q.market.status;
+
+      // Hints + auto estimate
+      const ah = autoHours();
+      const ap = autoPacks();
+      els.autoEst.textContent = `${ah.toFixed(1)} hrs · ${ap} packs`;
+      const isCustom = state.hours !== null || state.packs !== null || state.packCost !== null;
+      els.resetEstimate.hidden = !isCustom;
+      els.hairHint.textContent = state.hairIncluded
+        ? `Quote includes about ${q.packs} packs of standard synthetic hair. Switch off to quote labor and supplies only.`
+        : `Client supplies hair (about ${q.packs} packs). The hair line is $0 in this quote.`;
+
+      writeUrl();
+    }
+
+    // Event wiring ---------------------------------------------------------
+    styleSelect.addEventListener('change', () => {
+      state.styleSlug = styleSelect.value;
+      state.hours = null;
+      state.packs = null;
+      sanitize();
+      update();
+      syncControls();
+    });
+
+    sizeGroup.addEventListener('click', (event) => {
+      const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-size]');
+      if (!btn) return;
+      state.sizeId = btn.dataset.size;
+      state.hours = null;
+      state.packs = null;
+      update();
+      syncControls();
+    });
+
+    lengthGroup.addEventListener('click', (event) => {
+      const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-length]');
+      if (!btn) return;
+      state.lengthId = btn.dataset.length;
+      state.hours = null;
+      state.packs = null;
+      update();
+      syncControls();
+    });
+
+    hairInput.addEventListener('change', () => {
+      state.hairIncluded = hairInput.checked;
+      update();
+    });
+
+    stateSelect.addEventListener('change', () => {
+      state.state = stateSelect.value;
+      update();
+      saveSettings();
+    });
+
+    for (const input of serviceInputs) {
+      const key = input.dataset.service as string;
+      input.addEventListener('input', () => {
+        const raw = input.value.trim();
+        if (raw === '') {
+          state[key] = null;
+          update();
+          return;
+        }
+        const value = Number(raw);
+        if (!Number.isFinite(value)) return;
+        state[key] = key === 'packs' ? Math.round(value) : value;
+        update();
+      });
+      input.addEventListener('change', () => {
+        if (state[key] === null) {
+          update();
+          syncControls();
+          return;
+        }
+        update();
+        const q = lastQuote;
+        state[key] = key === 'hours' ? q.inputs.hours : key === 'packs' ? q.inputs.packs : q.inputs.packCost;
+        update();
+        syncControls();
+      });
+    }
+
+    for (const input of settingInputs) {
+      const key = input.dataset.setting as string;
+      input.addEventListener('input', () => {
+        const raw = input.value.trim();
+        if (raw === '') return;
+        const value = Number(raw);
+        if (!Number.isFinite(value)) return;
+        state[key] = value;
+        update();
+        saveSettings();
+      });
+      input.addEventListener('change', () => {
+        update();
+        state[key] = lastQuote.inputs[QUOTE_INPUT_KEY[key]];
+        update();
+        syncControls();
+        saveSettings();
+      });
+    }
+
+    els.resetEstimate.addEventListener('click', () => {
+      state.hours = null;
+      state.packs = null;
+      state.packCost = null;
+      update();
+      syncControls();
+    });
+
+    els.resetSettings.addEventListener('click', () => {
+      try { localStorage.removeItem(PRO_STORAGE_KEY); } catch { /* ignore */ }
+      for (const key of SETTING_KEYS) state[key] = (defaults as any)[key];
+      state.state = '';
+      update();
+      syncControls();
+    });
+
+    els.copy.addEventListener('click', async () => {
+      if (!lastQuote || !lastStyle) return;
+      const stateObj = currentState();
+      const text = buildQuoteText(lastStyle, state.sizeId, state.lengthId, lastQuote, stateObj ? stateObj.name : '');
+      const original = 'Copy client quote';
+      try {
+        await navigator.clipboard.writeText(text);
+        els.copy.textContent = 'Copied to clipboard';
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand('copy'); els.copy.textContent = 'Copied to clipboard'; } catch { els.copy.textContent = 'Copy failed — select the sheet'; }
+        area.remove();
+      }
+      window.setTimeout(() => { els.copy.innerHTML = `${original} <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.5 4.5v-2a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h2" stroke="currentColor" stroke-width="1.4"/></svg>`; }, 2000);
+    });
+
+    els.print.addEventListener('click', () => window.print());
+
+    // Mobile quote bar hides while the quote sheet is on screen.
+    const sheet = $<HTMLElement>('[data-sheet]');
+    const mobileBar = $<HTMLElement>('[data-mobile-bar]');
+    if ('IntersectionObserver' in window && sheet && mobileBar) {
+      const observer = new IntersectionObserver(
+        (entries) => entries.forEach((entry) => mobileBar.classList.toggle('is-hidden', entry.isIntersecting)),
+        { threshold: 0.12 }
+      );
+      observer.observe(sheet);
+    }
+
+    // Go -------------------------------------------------------------------
+    sanitize();
+    update();
+    syncControls();
+  }
+</script>

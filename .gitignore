@@ -1,0 +1,25 @@
+# Build output
+dist/
+.astro/
+.output/
+
+# Dependencies
+node_modules/
+
+# Local environment (copy .env.example to .env)
+.env
+.env.local
+.env.*.local
+
+# Test artefacts
+tests/screenshots/
+test-results/
+playwright-report/
+
+# Logs / OS / editor
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,26 @@
+---
+import { guideReadingMinutes } from '../lib/data.mjs';
+
+const { guide, headingLevel = 'h3', class: className = '' } = Astro.props as {
+  guide: any;
+  headingLevel?: 'h2' | 'h3';
+  class?: string;
+};
+const minutes = guideReadingMinutes(guide);
+const Heading = headingLevel;
+---
+
+<article class:list={['guide-card', className]}>
+  <div class="guide-card__meta">
+    <span class="cat">{guide.category}</span>
+    <span>{minutes} min read</span>
+  </div>
+  <Heading class="guide-card__title">
+    <a class="guide-card__link" href={`/guides/${guide.slug}/`}>{guide.title}</a>
+  </Heading>
+  <p>{guide.deck}</p>
+  <div class="guide-card__foot">
+    <span>Updated Dec 2026</span>
+    <span class="guide-card__arrow" aria-hidden="true">↗</span>
+  </div>
+</article>

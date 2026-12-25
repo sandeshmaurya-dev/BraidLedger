@@ -1,0 +1,423 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import StateStyleTable from '../../components/StateStyleTable.astro';
+import FaqList from '../../components/FaqList.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import {
+  states,
+  statesMeta,
+  styles,
+  styleBySlug,
+  sourceById,
+  regionForState,
+  nearbyStates,
+} from '../../lib/data.mjs';
+import {
+  getMarketRange,
+  computeClientEstimate,
+  computeHours,
+  computePacks,
+  formatMoney,
+  formatNumber,
+} from '../../lib/calc.mjs';
+import { breadcrumbSchema, faqSchema, articleSchema } from '../../lib/seo.mjs';
+
+export function getStaticPaths() {
+  return states.map((state: any) => ({ params: { state: state.slug }, props: { state } }));
+}
+
+const { state } = Astro.props as { state: any };
+const path = `/braid-cost/${state.slug}/`;
+const region = regionForState(state);
+const neighbors = nearbyStates(state, 6);
+const knotless = styleBySlug('knotless-braids');
+const box = styleBySlug('box-braids');
+const cornrows = styleBySlug('cornrows');
+const boho = styleBySlug('boho-braids');
+
+const money = (n: number) => formatMoney(n);
+const money2 = (n: number) => formatMoney(n, { decimals: 2 });
+
+const range = (style: any, size: string, length: string, hair = true) =>
+  getMarketRange(style, size, length, { rpp: state.rpp, hairIncluded: hair });
+
+const rKnotless = range(knotless, 'medium', 'midback', true);
+const rKnotlessExcl = range(knotless, 'medium', 'midback', false);
+const rKnotlessSmallWaist = range(knotless, 'small', 'waist', true);
+const rKnotlessLarge = range(knotless, 'large', 'shoulder', true);
+const rBox = range(box, 'medium', 'midback', true);
+const rBoho = range(boho, 'medium', 'midback', true);
+const rCornrows = range(cornrows, 'medium', 'midback', true);
+const usKnotless = getMarketRange(knotless, 'medium', 'midback', { hairIncluded: true });
+const usKnotlessExcl = getMarketRange(knotless, 'medium', 'midback', { hairIncluded: false });
+const usCornrows = getMarketRange(cornrows, 'medium', 'midback', { hairIncluded: true });
+const est = computeClientEstimate(knotless, 'medium', 'midback', { rpp: state.rpp });
+
+const direction = state.diffPct > 0 ? 'above' : state.diffPct < 0 ? 'below' : 'in line with';
+const absDiff = Math.abs(state.diffPct).toFixed(1);
+const diffWord = state.diffPct === 0 ? 'the same as' : `${absDiff}% ${direction}`;
+const tierWords = state.rpp >= 104 ? 'one of the higher-cost states' : state.rpp <= 96 ? 'one of the lower-cost states' : 'close to the national average';
+const tierSentence = state.diffPct === 0
+  ? `Its price level is exactly at the national baseline, so national ranges apply directly.`
+  : state.diffPct > 0
+    ? `That makes ${state.name} ${tierWords}: the same appointment tends to cost more than in a typical state because local rent, insurance, wages and services cost more.`
+    : `That makes ${state.name} ${tierWords}: the same appointment tends to cost less than in a typical state because local rent, insurance, wages and services cost less.`;
+
+const answer =
+  `In ${state.name}, medium mid-back knotless braids typically cost ${money(rKnotless.low)}–${money(rKnotless.high)} with standard synthetic hair included. That is ${diffWord} the US average of ${money(usKnotless.low)}–${money(usKnotless.high)} (state price level ${state.rpp.toFixed(1)}, US = 100). If you bring your own hair, expect about ${money(rKnotlessExcl.low)}–${money(rKnotlessExcl.high)} for the service only.`;
+
+const keyPoints = [
+  `Knotless braids (medium, mid-back, hair included): ${money(rKnotless.low)}–${money(rKnotless.high)}.`,
+  `Box braids: ${money(rBox.low)}–${money(rBox.high)}. Boho braids: ${money(rBoho.low)}–${money(rBoho.high)}. Cornrows: ${money(rCornrows.low)}–${money(rCornrows.high)}.`,
+  `Without hair, medium mid-back knotless braids run about ${money(rKnotlessExcl.low)}–${money(rKnotlessExcl.high)}; budget roughly ${money(Math.round(est.packs * knotless.packCost * 0.67))}–${money(Math.round(est.packs * knotless.packCost * 1.33))} for ${est.packs} packs.`,
+  `Small waist-length knotless braids: ${money(rKnotlessSmallWaist.low)}–${money(rKnotlessSmallWaist.high)}. Large shoulder-length: ${money(rKnotlessLarge.low)}–${money(rKnotlessLarge.high)}.`,
+  `Chair time for a medium mid-back set is about ${formatNumber(est.hours, 1)} hours (range ${formatNumber(est.timeLow, 1)}–${formatNumber(est.timeHigh, 1)} hours).`,
+];
+
+const factorRows = [
+  { label: 'Large · shoulder', size: 'large', length: 'shoulder' },
+  { label: 'Large · mid-back', size: 'large', length: 'midback' },
+  { label: 'Medium · mid-back', size: 'medium', length: 'midback' },
+  { label: 'Medium · hip', size: 'medium', length: 'hip' },
+  { label: 'Small · mid-back', size: 'small', length: 'midback' },
+  { label: 'Small · waist', size: 'small', length: 'waist' },
+].map((row) => {
+  const r = range(knotless, row.size, row.length, true);
+  return {
+    ...row,
+    low: r.low,
+    high: r.high,
+    hours: computeHours(knotless, row.size, row.length),
+    packs: computePacks(knotless, row.size, row.length),
+  };
+});
+
+const neighborRows = neighbors.map((s: any) => {
+  const r = getMarketRange(knotless, 'medium', 'midback', { rpp: s.rpp, hairIncluded: true });
+  return { s, r };
+});
+
+const pin = Math.max(2, Math.min(98, ((state.rpp - 84) / 30) * 100));
+const ordinal = (n: number) => {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
+};
+
+const bohoSource = boho.benchmark.source;
+const bea = sourceById('bea-rpp');
+
+const tier = state.rpp >= 104 ? 'high' : state.rpp <= 96 ? 'low' : 'mid';
+
+const faqs = [
+  {
+    q: `How much do braids cost in ${state.name} in 2026?`,
+    a: `For a medium, mid-back appointment with standard synthetic hair included, typical prices in ${state.name} are ${money(rKnotless.low)}–${money(rKnotless.high)} for knotless braids, ${money(rBox.low)}–${money(rBox.high)} for box braids, ${money(rBoho.low)}–${money(rBoho.high)} for boho braids and ${money(rCornrows.low)}–${money(rCornrows.high)} for cornrows. Small, long or detailed sets cost more; large short sets cost less.`,
+  },
+  {
+    q: `Are braids more expensive in ${state.name}?`,
+    a: state.diffPct === 0
+      ? `${state.name}’s price level is exactly at the US average (${state.rpp.toFixed(1)}, US = 100), so national braid ranges apply without adjustment.`
+      : `Yes, slightly more — ${state.name} is ${diffWord} the US average, with a regional price parity of ${state.rpp.toFixed(1)} (US = 100) and a rank of ${state.rank} out of ${states.length}. The same medium knotless appointment runs ${money(rKnotless.low)}–${money(rKnotless.high)} in ${state.name} versus ${money(usKnotless.low)}–${money(usKnotless.high)} nationally.`,
+  },
+  {
+    q: `How much are knotless braids in ${state.name} without hair?`,
+    a: `If you supply the hair, medium mid-back knotless braids in ${state.name} typically cost ${money(rKnotlessExcl.low)}–${money(rKnotlessExcl.high)} for the service only, compared with ${money(usKnotlessExcl.low)}–${money(usKnotlessExcl.high)} nationally. Budget separately for about ${est.packs} packs of pre-stretched synthetic hair — roughly ${money(Math.round(est.packs * knotless.packCost * 0.67))}–${money(Math.round(est.packs * knotless.packCost * 1.33))} depending on brand and length.`,
+  },
+  {
+    q: `What do small waist-length braids cost in ${state.name}?`,
+    a: `Small waist-length knotless braids in ${state.name} typically run ${money(rKnotlessSmallWaist.low)}–${money(rKnotlessSmallWaist.high)} with hair included — roughly ${formatNumber(factorRows[5].hours, 1)} hours in the chair and about ${factorRows[5].packs} packs of hair. A large shoulder-length set is the cheapest way to book the same style at about ${money(rKnotlessLarge.low)}–${money(rKnotlessLarge.high)}.`,
+  },
+  {
+    q: `What should I charge for braids in ${state.name}?`,
+    a: `Build your quote from your own costs — chair hours × target pay, plus hair, supplies and your share of monthly overhead — then gross up for card fees and a profit buffer. In ${state.name}, the local range for medium mid-back knotless braids is ${money(rKnotless.low)}–${money(rKnotless.high)} with hair included. Use the pricing calculator with ${state.name} selected to see where your number lands against that range.`,
+  },
+];
+
+const relatedStyles = ['knotless-braids', 'box-braids', 'boho-braids', 'cornrows']
+  .map((slug) => styleBySlug(slug))
+  .filter(Boolean);
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Braid costs by state', href: '/braid-cost/' },
+  { name: state.name, href: path },
+];
+
+const title = `How Much Do Braids Cost in ${state.name}? (2026 Prices)`;
+const description = `In ${state.name}, medium mid-back knotless braids cost about ${money(rKnotless.low)}–${money(rKnotless.high)} with hair in 2026. Compare all ${styles.length} styles, sizes, hair costs and chair time.`;
+
+const toc = [
+  { id: 'cost', label: `All ${styles.length} styles in ${state.name}` },
+  { id: 'compare', label: `How ${state.name} compares` },
+  { id: 'factors', label: 'Size, length & chair time' },
+  { id: 'braiders', label: 'For braiders' },
+  { id: 'faq', label: 'FAQs' },
+  { id: 'sources', label: 'Sources' },
+];
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  articleSchema({
+    title,
+    description,
+    path,
+    image: `/og/state-${state.slug}.png`,
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    section: 'Braid costs by state',
+    about: `Braid costs in ${state.name}`,
+  }),
+  faqSchema(faqs),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image={`/og/state-${state.slug}.png`} imageAlt={`Braid costs in ${state.name}`} schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+  </div>
+
+  <header class="state-hero">
+    <div class="container state-hero__grid">
+      <div>
+        <p class="eyebrow">{region} · {state.name} price guide · 2026</p>
+        <h1 class="state-hero__title">How much do braids cost in <em>{state.name}?</em></h1>
+        <p class="state-hero__lede">{answer}</p>
+        <div class="state-hero__actions">
+          <a class="btn btn--primary" href={`/braid-cost-calculator/?state=${state.slug}`}>
+            Estimate my appointment
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn--ghost" href={`/braid-pricing-calculator/?state=${state.slug}`}>Price as a braider</a>
+        </div>
+        <div class="style-hero__meta">
+          <span class="basis basis--published"><i aria-hidden="true"></i>BEA RPP {state.rpp.toFixed(1)} · {statesMeta.year}</span>
+          <span class="basis">Rank {state.rank} of {states.length}</span>
+          <span class="basis">Updated Dec 2026</span>
+        </div>
+      </div>
+
+      <aside class="state-card" aria-label={`${state.name} price sheet`}>
+        <div class="state-card__head">
+          <span>{state.name} price sheet</span>
+          <span>{state.abbr} · 2026</span>
+        </div>
+        <strong class="state-card__big">{state.rpp.toFixed(1)}</strong>
+        <p class="state-card__scale">
+          Regional price level, US = 100 · <strong style="color: var(--gold);">{state.diffPct > 0 ? '+' : ''}{state.diffPct.toFixed(1)}%</strong> {state.diffPct === 0 ? 'vs. US' : direction === 'above' ? 'above US avg.' : 'below US avg.'}
+        </p>
+        <div class="state-meter" role="img" aria-label={`${state.name} price level ${state.rpp.toFixed(1)} on a scale from 84 to 114`}>
+          <span class="state-meter__pin" style={`left:${pin.toFixed(1)}%`}></span>
+        </div>
+        <div class="state-meter__scale" aria-hidden="true">
+          <span>84 · lowest</span>
+          <span>100 · US avg</span>
+          <span>114 · highest</span>
+        </div>
+        <dl class="state-card__rows">
+          <div><dt>Medium knotless · hair incl.</dt><dd>{money(rKnotless.low)}–{money(rKnotless.high)}</dd></div>
+          <div><dt>Medium knotless · you bring hair</dt><dd>{money(rKnotlessExcl.low)}–{money(rKnotlessExcl.high)}</dd></div>
+          <div><dt>Small waist-length knotless</dt><dd>{money(rKnotlessSmallWaist.low)}–{money(rKnotlessSmallWaist.high)}</dd></div>
+          <div><dt>Simple cornrows</dt><dd>{money(rCornrows.low)}–{money(rCornrows.high)}</dd></div>
+          <div><dt>Hair needed (medium knotless)</dt><dd>{est.packs} packs · {formatNumber(est.hours, 1)} hrs</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </header>
+
+  <div class="container style-layout">
+    <article class="style-main">
+      <div class="answer-box">
+        <span class="answer-box__label">Quick answer</span>
+        <p>{answer}</p>
+      </div>
+
+      <div class="key-points">
+        <span class="key-points__label">Key facts for {state.name}</span>
+        <ul>
+          {keyPoints.map((point) => <li>{point}</li>)}
+        </ul>
+      </div>
+
+      <h2 id="cost">What braids cost in {state.name}, style by style</h2>
+      <p>
+        Every row below starts from the same reference appointment — medium size, mid-back length, standard synthetic hair included — then applies {state.name}’s price level of {state.rpp.toFixed(1)}. It is the fastest way to compare styles on a like-for-like basis. Ranges are rounded to the nearest $5 and are planning estimates, not quotes.
+      </p>
+      <StateStyleTable state={state} caption={`${state.name} ranges (${state.abbr}) versus the US average, medium mid-back with standard synthetic hair included.`} />
+      <p class="table-note">
+        Green <span class="basis basis--published"><i aria-hidden="true"></i>Published</span> rows come from collected salon-menu data; blue <span class="basis basis--modeled"><i aria-hidden="true"></i>Modeled</span> rows are BraidLedger estimates from chair time, hair packs and nearby published styles. <a href="/methodology/">How ranges are built</a>.
+      </p>
+
+      <h2 id="compare">How {state.name} compares with the rest of the US</h2>
+      <p>
+        {state.name}’s regional price parity is {state.rpp.toFixed(1)}, {diffWord} the national baseline of 100. That places it {state.rank === 1 ? 'first' : state.rank === states.length ? 'last' : `${ordinal(state.rank)}`} out of {states.length} states and DC.
+        {tierSentence}
+      </p>
+      <p>
+        For the reference appointment, the US-average range is {money(usKnotless.low)}–{money(usKnotless.high)} with hair included; in {state.name} it is {money(rKnotless.low)}–{money(rKnotless.high)}. The same multiplier applies to every style and size on this page, so the gap is consistent across the catalogue — roughly {state.diffPct === 0 ? 'no difference' : `${absDiff}%`} on comparable services.
+      </p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>States with the closest price levels to {state.name} (BEA RPP {statesMeta.year}). Medium mid-back knotless braids, hair included.</caption>
+          <thead>
+            <tr>
+              <th scope="col">State</th>
+              <th scope="col">Price level</th>
+              <th scope="col">vs. US avg</th>
+              <th scope="col">Medium knotless</th>
+            </tr>
+          </thead>
+          <tbody>
+            {neighborRows.map(({ s, r }) => (
+              <tr>
+                <th scope="row"><a href={`/braid-cost/${s.slug}/`}>{s.name}</a></th>
+                <td class="mono-cell">{s.rpp.toFixed(1)}</td>
+                <td>{s.diffPct > 0 ? '+' : ''}{s.diffPct.toFixed(1)}%</td>
+                <td class="mono-cell">{money(r.low)}–{money(r.high)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        Statewide averages hide metro differences. A braider in a major {state.name} metro can sit well above the state range, while one in a smaller town may sit below it — which is why the range is a starting point for comparing real quotes, not a price cap. <a href="/braid-cost/">See all {states.length} state pages</a>.
+      </p>
+
+      <h2 id="factors">Size, length and chair time in {state.name}</h2>
+      <p>
+        Size and length move the price more than the style name. The table applies {state.name}’s price level to six common knotless braid appointments, with standard synthetic hair included, so you can see what one step up in size or length adds.
+      </p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Knotless braids in {state.name}: typical range, chair time and hair packs by size and length, hair included.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Size · length</th>
+              <th scope="col">Chair time</th>
+              <th scope="col">Hair packs</th>
+              <th scope="col">{state.abbr} range</th>
+            </tr>
+          </thead>
+          <tbody>
+            {factorRows.map((row) => (
+              <tr>
+                <th scope="row">{row.label}</th>
+                <td class="mono-cell">{formatNumber(row.hours, 1)} hrs</td>
+                <td class="mono-cell">{row.packs}</td>
+                <td class="mono-cell">{money(row.low)}–{money(row.high)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        Chair time and packs are planning averages for a braider with a steady book; your braider may be faster or slower. Hair is included in these ranges — if you bring your own, subtract the hair allowance and budget for the packs separately.
+      </p>
+      <div class="tip-grid">
+        <div class="tip-card">
+          <span class="tip-card__label">For clients in {state.name}</span>
+          <p>
+            A reasonable rule of thumb: three quotes for the same style, size and length should land within about 20–30% of each other. If one is far below, check whether hair, take-down or styling is included. If one is far above, ask what you get for the difference — speed, private space, included hair, or a portfolio that books out.
+          </p>
+        </div>
+        <div class="tip-card tip-card--braider">
+          <span class="tip-card__label">For braiders in {state.name}</span>
+          <p>
+            Local ranges are a market check, not a price list. Use the pricing calculator to add up your hours, hair, supplies and {state.name} overhead first, then compare your number with the {money(rKnotless.low)}–{money(rKnotless.high)} range for medium knotless braids. If you sit above it, make sure your speed, demand or experience explains why.
+          </p>
+        </div>
+      </div>
+
+      <h2 id="braiders">Pricing your own braid services in {state.name}</h2>
+      <p>
+        The state range tells you what clients are used to seeing. Your costs decide what you need to charge. Start with the pay you want per chair hour, add hair and supplies for this appointment, then your share of monthly overhead — rent or booth rent, insurance, booking software, card-reader fees, taxes and slow weeks. The <a href={`/braid-pricing-calculator/?state=${state.slug}`}>braid pricing calculator</a> opens with {state.name} selected and pre-fills chair hours and pack counts from the same model used on this page.
+      </p>
+      <p>
+        If you rent a booth, our <a href="/guides/booth-rent-vs-commission-braider/">booth rent vs. commission guide</a> shows how to compare the two arrangements; the <a href="/guides/how-to-raise-braiding-prices/">price increase guide</a> has scripts for telling current clients about a change without losing your book.
+      </p>
+
+      <h2 id="faq">Frequently asked questions</h2>
+      <FaqList faqs={faqs} />
+
+      <div class="sources-box" id="sources">
+        <h2>Sources &amp; notes</h2>
+        <ul>
+          <li>
+            <strong>State price level:</strong> {bea?.url ? <a href={bea.url} target="_blank" rel="noopener noreferrer">{bea.name}</a> : 'U.S. Bureau of Economic Analysis'} — Regional Price Parities by State, {statesMeta.year} data (released December 10, 2026), US = 100. BraidLedger multiplies the national range by RPP ÷ 100 and rounds each end to $5. <a href="/methodology/#states">Read the methodology</a>.
+          </li>
+          <li>
+            <strong>Price benchmarks:</strong> national ranges come from published salon-menu indexes and BraidLedger’s modeled estimates for 20 styles, documented on each <a href="/braid-styles/">style page</a> and on the <a href="/methodology/#model">methodology page</a>.
+          </li>
+          <li>
+            <strong>Hair and time:</strong> medium mid-back knotless braids are modeled at {formatNumber(est.hours, 1)} hours and {est.packs} packs of standard synthetic hair ({money2(knotless.packCost)} per pack). Your braider’s time and pack count may differ.
+          </li>
+          <li>
+            <strong>Limitations:</strong> this page is a statewide planning estimate, not a quote and not financial advice. Metro-level prices can be higher or lower than the state figure. {bohoSource.note}
+          </li>
+        </ul>
+      </div>
+    </article>
+
+    <aside class="style-aside">
+      <div class="aside-card">
+        <span class="aside-card__label">{state.name} · Free tool</span>
+        <h3>Estimate your appointment</h3>
+        <p>The cost calculator opens with {state.name} selected. Change style, size, length or hair to see your range.</p>
+        <a class="btn btn--primary btn--sm" href={`/braid-cost-calculator/?state=${state.slug}`}>Open cost calculator</a>
+      </div>
+
+      <nav class="aside-nav" aria-label="On this page">
+        <span class="aside-nav__label">On this page</span>
+        <ul>
+          {toc.map((item) => <li><a href={`#${item.id}`}>{item.label}</a></li>)}
+        </ul>
+      </nav>
+
+      <div class="aside-card">
+        <span class="aside-card__label">Nearby price levels</span>
+        <h3>Compare states</h3>
+        <div class="aside-states">
+          {neighborRows.map(({ s, r }) => (
+            <a href={`/braid-cost/${s.slug}/`}>{s.name} <span>{money(r.low)}–{money(r.high)}</span></a>
+          ))}
+        </div>
+        <p style="margin: 12px 0 0;"><a href="/braid-cost/">All {states.length} state pages →</a></p>
+      </div>
+
+      <AdSlot placement="sidebar" />
+    </aside>
+  </div>
+
+  <!-- Popular style links -->
+  <section class="section section--paper section--tight">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__main">
+          <p class="eyebrow">Popular styles in {state.name}</p>
+          <h2 class="section-title">What each style costs, <em>nationwide.</em></h2>
+        </div>
+        <div class="section-head__note">
+          <p>Style pages show size, length, hair packs and state comparisons for the specific style. <a href="/braid-styles/">All {styles.length} styles</a>.</p>
+        </div>
+      </div>
+      <div class="chip-row" style="margin-top: 20px;">
+        {relatedStyles.map((s: any) => (
+          <a class="chip" href={`/braid-styles/${s.slug}/`}>{s.name} prices <span aria-hidden="true">→</span></a>
+        ))}
+        <a class="chip" href="/guides/how-much-do-braids-cost/">2026 cost guide <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow={`Free · no sign-up · ${state.name} selected`}
+    title="Check the range before you <em>book.</em>"
+    text={`The cost calculator applies ${state.name}’s price level to any of our ${styles.length} styles in one click — or switch to the braider mode to build a quote from your own costs.`}
+    href={`/braid-cost-calculator/?state=${state.slug}`}
+    label="Estimate my appointment"
+    secondaryHref={`/braid-pricing-calculator/?state=${state.slug}`}
+    secondaryLabel="I'm a braider"
+  />
+</BaseLayout>

@@ -1,0 +1,380 @@
+---
+/**
+ * Client braid cost estimator.
+ * Server-renders the default estimate (medium mid-back knotless braids, US
+ * average, hair included); the browser script recomputes live and syncs the
+ * choice to the URL so state pages and shares can deep-link a preset.
+ */
+import { styles, states, styleBySlug, groups } from '../lib/data.mjs';
+import {
+  LENGTH_OPTIONS,
+  getSizeOptions,
+  computeClientEstimate,
+  formatMoney,
+  formatNumber,
+} from '../lib/calc.mjs';
+
+const defaultStyle = styleBySlug('knotless-braids');
+const init = computeClientEstimate(defaultStyle, 'medium', 'midback', { hairIncluded: true });
+const initExcl = computeClientEstimate(defaultStyle, 'medium', 'midback', { hairIncluded: false });
+const initSizes = getSizeOptions(defaultStyle);
+const statesByName = [...states].sort((a, b) => a.name.localeCompare(b.name));
+const groupedStyles = groups.map((g) => ({ ...g, items: styles.filter((s) => s.group === g.id) }));
+
+const retailLow = (packs: number, packCost: number) => Math.round(packs * packCost * 0.67);
+const retailHigh = (packs: number, packCost: number) => Math.round(packs * packCost * 1.33);
+const rangeText = (r: { low: number; high: number }) => `${formatMoney(r.low)}–${formatMoney(r.high)}`;
+const hrsText = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1)} hrs`;
+---
+
+<div class="cc" data-cc>
+  <form class="cc__panel" id="cc-form" novalidate autocomplete="off" aria-label="Braid cost inputs">
+    <fieldset class="calc-step">
+      <legend><span class="step-no">01</span> The appointment</legend>
+
+      <div class="field form-grid">
+        <label for="cc-style">Braid style</label>
+        <div class="select">
+          <select id="cc-style" data-cc-style>
+            {groupedStyles.map((g) => (
+              <optgroup label={g.label}>
+                {g.items.map((s) => <option value={s.slug} selected={s.slug === 'knotless-braids'}>{s.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div class="field form-grid">
+        <span class="field-label" id="cc-size-label">Size</span>
+        <div class="seg" role="group" aria-labelledby="cc-size-label" data-cc-size-group>
+          {initSizes.map((s: any) => (
+            <button type="button" class="seg__btn" data-cc-size={s.id} aria-pressed={s.id === 'medium' ? 'true' : 'false'}>{s.label}</button>
+          ))}
+        </div>
+      </div>
+
+      <div class="field form-grid">
+        <span class="field-label" id="cc-length-label">Finished length</span>
+        <div class="seg" role="group" aria-labelledby="cc-length-label" data-cc-length-group>
+          {LENGTH_OPTIONS.map((l) => (
+            <button type="button" class="seg__btn" data-cc-length={l.id} aria-pressed={l.id === 'midback' ? 'true' : 'false'}>{l.label}</button>
+          ))}
+        </div>
+      </div>
+
+      <div class="field form-grid">
+        <label for="cc-state">Your state <span class="label-note">(optional)</span></label>
+        <div class="select">
+          <select id="cc-state" data-cc-state>
+            <option value="" selected>US average — no state adjustment</option>
+            {statesByName.map((s) => (
+              <option value={s.slug}>{s.name} · {s.rpp.toFixed(1)}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div class="field form-grid">
+        <label class="switch" for="cc-hair">
+          <input type="checkbox" id="cc-hair" data-cc-hair checked />
+          <span class="switch__text">Hair included in the price</span>
+        </label>
+        <p class="hint" data-cc-hair-hint>Standard synthetic hair included. Switch off if you plan to buy your own hair.</p>
+      </div>
+    </fieldset>
+  </form>
+
+  <div class="cc__result">
+    <aside class="cc-sheet" id="cc-sheet" data-cc-sheet aria-label="Cost estimate">
+      <div class="cc-sheet__head">
+        <span>Cost estimate · 2026</span>
+        <span data-cc-out="place">US average</span>
+      </div>
+      <h2 class="cc-sheet__title" data-cc-out="title">Medium knotless braids</h2>
+      <p class="cc-sheet__spec" data-cc-out="spec">Mid-back length · hair included · US average</p>
+
+      <div class="cc-range">
+        <span class="cc-range__label" data-cc-out="rangeLabel">Typical price with hair included</span>
+        <span class="cc-range__num" data-cc-out="range" aria-live="polite" aria-atomic="true">{rangeText(init)}</span>
+        <span class="cc-range__note">Planning range, not a quote</span>
+      </div>
+
+      <div class="cc-facts">
+        <div class="cc-fact">
+          <span>Chair time</span>
+          <strong data-cc-out="time">{formatNumber(init.timeLow, 1)}–{formatNumber(init.timeHigh, 1)} hrs</strong>
+        </div>
+        <div class="cc-fact">
+          <span>Hair needed</span>
+          <strong data-cc-out="packs">{init.packs} packs</strong>
+        </div>
+        <div class="cc-fact">
+          <span>Hair budget</span>
+          <strong data-cc-out="hairBudget">${retailLow(init.packs, defaultStyle.packCost)}–${retailHigh(init.packs, defaultStyle.packCost)}</strong>
+        </div>
+      </div>
+
+      <div class="cc-compare">
+        <div class="cc-compare__row is-active" data-cc-row="included">
+          <span>Hair included by the braider</span>
+          <strong data-cc-out="rangeIncl">{rangeText(init)}</strong>
+          <small data-cc-out="inclNote">Standard synthetic hair is part of the quoted price.</small>
+        </div>
+        <div class="cc-compare__row" data-cc-row="excluded">
+          <span>Hair not included — you bring it</span>
+          <strong data-cc-out="rangeExcl">{rangeText(initExcl)}</strong>
+          <small data-cc-out="exclNote">Labor and supplies only. Budget about {init.packs} packs, roughly ${retailLow(init.packs, defaultStyle.packCost)}–${retailHigh(init.packs, defaultStyle.packCost)} separately.</small>
+        </div>
+      </div>
+
+      <div class="cc-market">
+        <strong data-cc-out="marketLabel">How to read this range</strong>
+        <span data-cc-out="marketNote">This is a US-average benchmark for medium, mid-back {defaultStyle.name.toLowerCase()}. Pick your state to adjust for local price levels.</span>
+      </div>
+
+      <div class="cc-actions">
+        <button type="button" class="btn btn--primary btn--sm" data-cc-copy>
+          Copy estimate summary
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.5 4.5v-2a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h2" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+        <a class="btn btn--ghost btn--sm" href="/braid-pricing-calculator/">I'm a braider — price this set</a>
+      </div>
+      <p class="cc-sheet__fine">Estimates come from published salon-menu ranges and BraidLedger's pricing model, adjusted with US Bureau of Economic Analysis state price levels. They are for planning, not a quote. Your inputs are not saved or sent anywhere.</p>
+    </aside>
+  </div>
+</div>
+
+<div class="mobile-bar" data-cc-bar>
+  <div>
+    <span>Typical range</span>
+    <strong data-cc-bar-range>{rangeText(init)}</strong>
+  </div>
+  <a class="btn btn--primary btn--sm" href="#cc-sheet">View estimate</a>
+</div>
+
+<script>
+  import {
+    LENGTH_OPTIONS,
+    getSizeOptions,
+    computeClientEstimate,
+    formatMoney,
+    formatNumber,
+    buildClientEstimateText,
+  } from '../lib/calc.mjs';
+  import stylesData from '../data/styles.json';
+  import statesData from '../data/states.json';
+
+  const SIZE_SHORT: Record<string, string> = { large: 'Large', medium: 'Medium', small: 'Small', micro: 'Micro' };
+  const root = document.querySelector<HTMLElement>('[data-cc]');
+  if (root) {
+    const styles = stylesData.styles as any[];
+    const states = statesData.states as any[];
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
+    const $$ = <T extends HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+
+    const state: any = { styleSlug: 'knotless-braids', sizeId: 'medium', lengthId: 'midback', stateSlug: '', hairIncluded: true };
+
+    // URL presets: /braid-cost-calculator/?style=box-braids&size=small&state=texas
+    const params = new URLSearchParams(window.location.search);
+    const pStyle = params.get('style');
+    if (pStyle && styles.some((s) => s.slug === pStyle)) state.styleSlug = pStyle;
+    const pSize = params.get('size');
+    if (pSize) state.sizeId = pSize;
+    const pLength = params.get('length');
+    if (pLength && LENGTH_OPTIONS.some((l) => l.id === pLength)) state.lengthId = pLength;
+    const pState = params.get('state');
+    if (pState && states.some((s) => s.slug === pState)) state.stateSlug = pState;
+    const pHair = params.get('hair');
+    if (pHair !== null) state.hairIncluded = !(pHair === '0' || pHair === 'false');
+
+    const styleSelect = $<HTMLSelectElement>('[data-cc-style]');
+    const stateSelect = $<HTMLSelectElement>('[data-cc-state]');
+    const hairInput = $<HTMLInputElement>('[data-cc-hair]');
+    const sizeGroup = $<HTMLElement>('[data-cc-size-group]');
+    const lengthGroup = $<HTMLElement>('[data-cc-length-group]');
+    const els = {
+      place: $<HTMLElement>('[data-cc-out="place"]'),
+      title: $<HTMLElement>('[data-cc-out="title"]'),
+      spec: $<HTMLElement>('[data-cc-out="spec"]'),
+      rangeLabel: $<HTMLElement>('[data-cc-out="rangeLabel"]'),
+      range: $<HTMLElement>('[data-cc-out="range"]'),
+      time: $<HTMLElement>('[data-cc-out="time"]'),
+      packs: $<HTMLElement>('[data-cc-out="packs"]'),
+      hairBudget: $<HTMLElement>('[data-cc-out="hairBudget"]'),
+      rangeIncl: $<HTMLElement>('[data-cc-out="rangeIncl"]'),
+      rangeExcl: $<HTMLElement>('[data-cc-out="rangeExcl"]'),
+      inclNote: $<HTMLElement>('[data-cc-out="inclNote"]'),
+      exclNote: $<HTMLElement>('[data-cc-out="exclNote"]'),
+      marketLabel: $<HTMLElement>('[data-cc-out="marketLabel"]'),
+      marketNote: $<HTMLElement>('[data-cc-out="marketNote"]'),
+      hairHint: $<HTMLElement>('[data-cc-hair-hint]'),
+      barRange: document.querySelector<HTMLElement>('[data-cc-bar-range]'),
+      copy: $<HTMLButtonElement>('[data-cc-copy]'),
+      sheet: $<HTMLElement>('[data-cc-sheet]'),
+      bar: document.querySelector<HTMLElement>('[data-cc-bar]'),
+    };
+
+    const currentStyle = () => styles.find((s) => s.slug === state.styleSlug) || styles[0];
+    const currentState = () => states.find((s) => s.slug === state.stateSlug) || null;
+    const money = (n: number) => formatMoney(n);
+    const rangeText = (r: any) => `${money(r.low)}–${money(r.high)}`;
+    const retailLow = (packs: number, packCost: number) => Math.round(packs * packCost * 0.67);
+    const retailHigh = (packs: number, packCost: number) => Math.round(packs * packCost * 1.33);
+
+    let lastResult: any = null;
+    let lastStyle: any = null;
+
+    function sanitize() {
+      const style = currentStyle();
+      if (!style.sizes.some((s: any) => s.id === state.sizeId)) state.sizeId = style.sizes.some((s: any) => s.id === 'medium') ? 'medium' : style.sizes[0].id;
+      if (!LENGTH_OPTIONS.some((l) => l.id === state.lengthId)) state.lengthId = 'midback';
+      if (state.stateSlug && !states.some((s) => s.slug === state.stateSlug)) state.stateSlug = '';
+    }
+
+    function writeUrl() {
+      const p = new URLSearchParams();
+      if (state.styleSlug !== 'knotless-braids') p.set('style', state.styleSlug);
+      if (state.sizeId !== 'medium') p.set('size', state.sizeId);
+      if (state.lengthId !== 'midback') p.set('length', state.lengthId);
+      if (state.stateSlug) p.set('state', state.stateSlug);
+      if (!state.hairIncluded) p.set('hair', '0');
+      const qs = p.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+    }
+
+    function renderControls() {
+      const style = currentStyle();
+      styleSelect.value = state.styleSlug;
+      stateSelect.value = state.stateSlug;
+      hairInput.checked = state.hairIncluded;
+      sizeGroup.innerHTML = getSizeOptions(style)
+        .map((s: any) => `<button type="button" class="seg__btn" data-cc-size="${s.id}" aria-pressed="${s.id === state.sizeId ? 'true' : 'false'}">${s.label}</button>`)
+        .join('');
+      $$<HTMLButtonElement>('[data-cc-length]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.ccLength === state.lengthId)));
+    }
+
+    function update() {
+      const style = currentStyle();
+      const st = currentState();
+      const rpp = st ? st.rpp : null;
+      const est = computeClientEstimate(style, state.sizeId, state.lengthId, { rpp, hairIncluded: state.hairIncluded });
+      const incl = computeClientEstimate(style, state.sizeId, state.lengthId, { rpp, hairIncluded: true });
+      const excl = computeClientEstimate(style, state.sizeId, state.lengthId, { rpp, hairIncluded: false });
+      lastResult = est;
+      lastStyle = style;
+
+      const place = st ? st.name : 'US average';
+      const budgetLow = retailLow(est.packs, style.packCost);
+      const budgetHigh = retailHigh(est.packs, style.packCost);
+      const styleLower = style.name.toLowerCase();
+      const lengthLabel = est.length.label;
+
+      els.place.textContent = place;
+      els.title.textContent = `${SIZE_SHORT[state.sizeId] || est.size.label} ${styleLower}`;
+      els.spec.textContent = `${lengthLabel} length · hair ${state.hairIncluded ? 'included' : 'not included'} · ${place}`;
+      els.rangeLabel.textContent = state.hairIncluded ? `Typical price with hair included · ${place}` : `Typical price, hair not included · ${place}`;
+      els.range.textContent = rangeText(est);
+      els.time.textContent = `${formatNumber(est.timeLow, 1)}–${formatNumber(est.timeHigh, 1)} hrs`;
+      els.packs.textContent = `${est.packs} packs`;
+      els.hairBudget.textContent = `$${formatNumber(budgetLow)}–$${formatNumber(budgetHigh)}`;
+
+      els.rangeIncl.textContent = rangeText(incl);
+      els.rangeExcl.textContent = rangeText(excl);
+      els.inclNote.textContent = `Standard synthetic hair is part of the quoted price. Service-only (hair not included): ${rangeText(excl)}.`;
+      els.exclNote.textContent = `Labor and supplies only. Budget about ${est.packs} packs, roughly $${formatNumber(budgetLow)}–$${formatNumber(budgetHigh)} separately.`;
+
+      const rowIncl = root.querySelector<HTMLElement>('[data-cc-row="included"]');
+      const rowExcl = root.querySelector<HTMLElement>('[data-cc-row="excluded"]');
+      rowIncl?.classList.toggle('is-active', state.hairIncluded);
+      rowExcl?.classList.toggle('is-active', !state.hairIncluded);
+
+      els.marketLabel.textContent = st ? `${st.name} price level: ${st.rpp.toFixed(1)} (US = 100)` : 'How to read this range';
+      if (st) {
+        const dir = st.diffPct > 0 ? 'above' : st.diffPct < 0 ? 'below' : 'in line with';
+        const diff = Math.abs(st.diffPct).toFixed(1);
+        els.marketNote.textContent = st.diffPct === 0
+          ? `State prices run in line with the US average (BEA regional price level ${st.rpp.toFixed(1)}, US = 100). City prices can differ from the state figure.`
+          : `${st.name} prices run about ${diff}% ${dir} the US average (BEA regional price level ${st.rpp.toFixed(1)}, US = 100). City prices can differ from the state figure.`;
+      } else {
+        els.marketNote.textContent = `This is a US-average benchmark for medium, mid-back ${styleLower}. Pick your state to adjust for local price levels.`;
+      }
+
+      els.hairHint.textContent = state.hairIncluded
+        ? 'Standard synthetic hair included. Switch off if you plan to buy your own hair.'
+        : `You bring the hair — about ${est.packs} packs. The range currently shows the service-only price.`;
+      if (els.barRange) els.barRange.textContent = rangeText(est);
+
+      writeUrl();
+    }
+
+    styleSelect.addEventListener('change', () => {
+      state.styleSlug = styleSelect.value;
+      sanitize();
+      update();
+      renderControls();
+    });
+
+    sizeGroup.addEventListener('click', (event) => {
+      const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-cc-size]');
+      if (!btn) return;
+      state.sizeId = btn.dataset.ccSize;
+      update();
+      renderControls();
+    });
+
+    lengthGroup.addEventListener('click', (event) => {
+      const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-cc-length]');
+      if (!btn) return;
+      state.lengthId = btn.dataset.ccLength;
+      update();
+      renderControls();
+    });
+
+    stateSelect.addEventListener('change', () => {
+      state.stateSlug = stateSelect.value;
+      update();
+    });
+
+    hairInput.addEventListener('change', () => {
+      state.hairIncluded = hairInput.checked;
+      update();
+    });
+
+    els.copy.addEventListener('click', async () => {
+      if (!lastResult || !lastStyle) return;
+      const st = currentState();
+      const text = buildClientEstimateText(lastStyle, state.sizeId, state.lengthId, lastResult, st ? st.name : '', state.hairIncluded);
+      const original = "Copy estimate summary";
+      const label = els.copy.firstChild;
+      const setLabel = (value: string) => { if (label && label.nodeType === Node.TEXT_NODE) label.textContent = value; };
+      try {
+        await navigator.clipboard.writeText(text);
+        setLabel('Copied to clipboard');
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand('copy'); setLabel('Copied to clipboard'); } catch { setLabel('Copy failed — select text'); }
+        area.remove();
+      }
+      window.setTimeout(() => setLabel(original), 2000);
+    });
+
+    if ('IntersectionObserver' in window && els.sheet && els.bar) {
+      const observer = new IntersectionObserver(
+        (entries) => entries.forEach((entry) => els.bar.classList.toggle('is-hidden', entry.isIntersecting)),
+        { threshold: 0.08 }
+      );
+      observer.observe(els.sheet);
+    }
+
+    sanitize();
+    update();
+    renderControls();
+  }
+</script>

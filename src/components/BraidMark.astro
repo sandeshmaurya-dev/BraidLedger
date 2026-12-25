@@ -1,0 +1,49 @@
+---
+/**
+ * Small braid mark: three strands woven vertically.
+ * Strands are sampled sine curves so the mark stays crisp at any size.
+ */
+const { size = 34, class: className = '', variant = 'default', title = '' } = Astro.props as {
+  size?: number;
+  class?: string;
+  variant?: 'default' | 'light';
+  title?: string;
+};
+
+function strand(phase: number, amp = 7.1, cycles = 1.5, y0 = 2.6, y1 = 29.4, steps = 30) {
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const y = y0 + (y1 - y0) * t;
+    const x = 16 + amp * Math.sin(2 * Math.PI * cycles * t + phase);
+    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`;
+  }
+  return d;
+}
+
+const colors = variant === 'light'
+  ? { a: '#ffc72c', b: '#ffffff', c: '#8fa8ff' }
+  : { a: 'var(--terra)', b: 'var(--ink)', c: 'var(--gold)' };
+
+const strands = [
+  { d: strand(0), color: colors.a },
+  { d: strand((2 * Math.PI) / 3), color: colors.b },
+  { d: strand((4 * Math.PI) / 3), color: colors.c },
+];
+---
+
+<svg
+  class={className}
+  width={size}
+  height={size}
+  viewBox="0 0 32 32"
+  fill="none"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role={title ? 'img' : undefined}
+  aria-hidden={title ? undefined : 'true'}
+  aria-label={title || undefined}
+>
+  {title && <title>{title}</title>}
+  {strands.map((s) => <path d={s.d} stroke={s.color} stroke-width="3.1" />)}
+</svg>

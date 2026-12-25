@@ -1,0 +1,113 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import LegalLayout from '../components/LegalLayout.astro';
+import { CONTACT_EMAIL } from '../lib/site.mjs';
+import { breadcrumbSchema } from '../lib/seo.mjs';
+
+const path = '/terms/';
+const title = 'Terms of Use — BraidLedger';
+const description =
+  'The terms for using BraidLedger’s free braid pricing and cost calculators, price indexes and guides, including acceptable use, intellectual property and limits of liability.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Terms of use', href: path },
+];
+
+const toc = [
+  { id: 'acceptance', label: 'Acceptance' },
+  { id: 'service', label: 'The service' },
+  { id: 'estimates', label: 'Estimates, not advice' },
+  { id: 'use', label: 'Acceptable use' },
+  { id: 'ip', label: 'Intellectual property' },
+  { id: 'third-party', label: 'Third-party links & ads' },
+  { id: 'availability', label: 'Availability & changes' },
+  { id: 'liability', label: 'Disclaimers & liability' },
+  { id: 'law', label: 'Governing terms' },
+  { id: 'contact', label: 'Contact' },
+];
+
+const schemas = [breadcrumbSchema(crumbs)];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/default.png" imageAlt="BraidLedger terms of use" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Legal · Terms"
+      title="Terms of use, <em>kept readable.</em>"
+      lede="These terms govern your use of BraidLedger. By browsing or using the calculators, guides and indexes you agree to them. If you do not agree, please do not use the site."
+      class="page-hero--compact"
+    />
+  </div>
+
+  <LegalLayout toc={toc} updated="December 23, 2026">
+    <h2 id="acceptance">1. Acceptance of these terms</h2>
+    <p>
+      By accessing or using BraidLedger (the “site”), you agree to these Terms of Use and to the <a href="/privacy/">privacy policy</a>. If you use the site on behalf of a business or another person, you confirm that you have authority to accept these terms for them.
+    </p>
+
+    <h2 id="service">2. What the service is</h2>
+    <p>
+      BraidLedger provides free, browser-based calculators and reference information about braid pricing, appointment costs, hair packs, state price levels and small-business finances for braiders. The tools are provided free of charge, without user accounts, and may be supported by clearly labelled advertising or sponsorships.
+    </p>
+
+    <h2 id="estimates">3. Estimates, not advice or offers</h2>
+    <p>
+      Everything on BraidLedger — including suggested quotes, market ranges, chair-time estimates, hair-pack counts, deposit and balance amounts, take-home results and state-adjusted prices — is a general planning estimate. It is not a quote, offer, contract, guarantee of income, appraisal or recommendation from any braider, salon or other business.
+    </p>
+    <p>
+      Content is general information only and is not financial, tax, legal, accounting or licensing advice. Before making a business, pricing, tax or legal decision, consult a qualified professional in your jurisdiction. Use of the site does not create a professional-client relationship. See the <a href="/disclaimer/">disclaimer</a> for more detail.
+    </p>
+
+    <h2 id="use">4. Acceptable use</h2>
+    <p>You may use BraidLedger for personal, informational and internal business purposes. You agree not to:</p>
+    <ul>
+      <li>copy, scrape, republish, resell or systematically harvest substantial parts of the site, its price datasets or its calculators;</li>
+      <li>use automated tools to overload, disrupt or probe the site or its hosting infrastructure;</li>
+      <li>remove, obscure or falsify attribution, source labels, disclaimers or notices of “published” versus “modeled” data;</li>
+      <li>use the site or its content for anything unlawful, deceptive, defamatory or infringing;</li>
+      <li>misrepresent BraidLedger outputs as an official quote, a collected market median where none exists, or an endorsement by any brand or person;</li>
+      <li>circumvent technical measures or attempt to access parts of the site or its infrastructure you are not authorised to access.</li>
+    </ul>
+    <p>
+      Short quotations with clear attribution and a link to BraidLedger are welcome (for example in reviews, education or news coverage). Automated access beyond ordinary browsing — including AI crawlers — should respect the directives in <a href="/robots.txt">robots.txt</a> and the summary in <a href="/llms.txt">llms.txt</a>.
+    </p>
+
+    <h2 id="ip">5. Intellectual property</h2>
+    <p>
+      The site’s design, text, guides, calculator code, computed outputs, tables and original compilations are owned by BraidLedger or its licensors and protected by applicable intellectual property laws. You may print or save individual pages and share links or results for your own use. All other rights are reserved. Third-party source ranges remain the property of their publishers and are used with attribution.
+    </p>
+
+    <h2 id="third-party">6. Third-party links, sources and advertising</h2>
+    <p>
+      BraidLedger links to external sources, publishers, tools and advertisers for reference and convenience. We do not control third-party sites and are not responsible for their content, accuracy, availability or privacy practices. A link or advertisement is not an endorsement. Sponsored placements and display advertising are labelled as such, and advertisers have no influence over our price data or editorial conclusions.
+    </p>
+
+    <h2 id="availability">7. Availability and changes</h2>
+    <p>
+      The site is provided on an “as available” basis. We may add, change, suspend or discontinue any tool, page, data source or feature at any time and without notice. We may also update pricing models, data and these terms; the “last updated” date shows the current version.
+    </p>
+
+    <h2 id="liability">8. Disclaimers and limitation of liability</h2>
+    <p>
+      To the fullest extent permitted by law, the site and all content are provided “as is” and “as available” without warranties of any kind, express or implied, including accuracy, fitness for a particular purpose, merchantability or non-infringement. We do not warrant that the site will be uninterrupted, error-free or free of harmful components.
+    </p>
+    <p>
+      To the fullest extent permitted by law, BraidLedger and its operator will not be liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for lost profits, lost revenue, lost data or business interruption arising out of or relating to your use of the site — even if advised of the possibility. Where liability cannot be excluded, it is limited to the greater of the amount you paid us to use the site (which is zero) or the minimum permitted by applicable law.
+    </p>
+    <p>Nothing in these terms limits rights that cannot be limited or excluded under applicable law.</p>
+
+    <h2 id="law">9. Governing terms</h2>
+    <p>
+      These terms are governed by the laws that apply to the site operator, without regard to conflict-of-law rules. If any part of these terms is found unenforceable, the rest remains in full force. Our failure to enforce a provision is not a waiver of it. These terms, together with the privacy policy and disclaimer, form the entire agreement between you and BraidLedger regarding the site.
+    </p>
+
+    <h2 id="contact">10. Contact</h2>
+    <p>
+      Questions about these terms can be sent to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. See also the <a href="/privacy/">privacy policy</a> and <a href="/disclaimer/">disclaimer</a>.
+    </p>
+  </LegalLayout>
+</BaseLayout>

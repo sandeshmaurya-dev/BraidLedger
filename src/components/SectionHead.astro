@@ -1,0 +1,38 @@
+---
+const {
+  eyebrow = '',
+  title,
+  note = '',
+  id = undefined,
+  actionHref = '',
+  actionLabel = '',
+  class: className = '',
+} = Astro.props as {
+  eyebrow?: string;
+  title: string;
+  note?: string;
+  id?: string;
+  actionHref?: string;
+  actionLabel?: string;
+  class?: string;
+};
+---
+
+<div class:list={['section-head', className]}>
+  <div class="section-head__main">
+    <h2 class="section-title" id={id} set:html={title} />
+  </div>
+  {(note || (actionHref && actionLabel)) && (
+    <div class="section-head__note">
+      {note && <p set:html={note} />}
+      {actionHref && actionLabel && (
+        <p class="section-head__action">
+          <a class="link-arrow" href={actionHref}>
+            {actionLabel}
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </p>
+      )}
+    </div>
+  )}
+</div>

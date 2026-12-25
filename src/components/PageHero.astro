@@ -1,0 +1,34 @@
+---
+/**
+ * Inner-page hero. `title` and `lede` accept trusted HTML (built at build time
+ * in this repo) so pages can italicise a word with <em>.
+ */
+const {
+  eyebrow = '',
+  title,
+  lede = '',
+  meta = [],
+  narrow = false,
+  class: className = '',
+} = Astro.props as {
+  eyebrow?: string;
+  title: string;
+  lede?: string;
+  meta?: string[];
+  narrow?: boolean;
+  class?: string;
+};
+---
+
+<section class:list={['page-hero', className]}>
+  <div class:list={['container', { 'container--narrow': narrow }]}>
+    <h1 class="page-hero__title" set:html={title} />
+    {lede && <p class="page-hero__lede" set:html={lede} />}
+    <slot />
+    {meta.length > 0 && (
+      <ul class="page-hero__meta">
+        {meta.map((item) => <li>{item}</li>)}
+      </ul>
+    )}
+  </div>
+</section>

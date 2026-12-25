@@ -1,0 +1,261 @@
+---
+/**
+ * Braider take-home pay and break-even calculator.
+ * Default statement is computed at build time; the browser script recomputes
+ * live as inputs change. Nothing leaves the page.
+ */
+import { computeTakeHome, formatMoney, formatNumber } from '../lib/calc.mjs';
+
+const init = computeTakeHome();
+const money0 = (n: number) => formatMoney(n, { decimals: 0 });
+const money2 = (n: number) => formatMoney(n, { decimals: 2 });
+
+const initLines = [
+  { cls: '', label: 'Gross revenue', value: money0(init.gross) },
+  { cls: '', label: `Booth rent · ${money0(init.inputs.rentPerWeek)}/wk × ${init.inputs.rentWeeks} wks`, value: `−${money0(init.rent)}` },
+  { cls: '', label: `Hair & direct costs · ${init.clientsPerYear} clients`, value: `−${money0(init.direct)}` },
+  { cls: '', label: 'Other monthly costs (insurance, phone, software)', value: `−${money0(init.other)}` },
+  { cls: '', label: `Card fees · ${init.inputs.cardFeePct}%`, value: `−${money0(init.cardFees)}` },
+  { cls: 'is-subtotal', label: 'Pre-tax profit', value: money0(init.preTaxProfit) },
+  { cls: 'is-negative', label: `Tax set-aside · ${init.inputs.taxPct}%`, value: `−${money0(init.taxSetAside)}` },
+  { cls: 'is-total', label: 'Take-home pay', value: money0(init.takeHome) },
+];
+
+const breakEven = init.breakEvenClientsPerWeek;
+const beStatus = breakEven === null ? 'clear' : init.inputs.clientsPerWeek >= breakEven ? 'clear' : 'short';
+const beText = breakEven === null
+  ? 'At this ticket and cost per client, every booking adds to profit — there is no client break-even to clear.'
+  : beStatus === 'clear'
+    ? `Fixed costs are covered at ${breakEven} ${breakEven === 1 ? 'client' : 'clients'} a week. You entered ${formatNumber(init.inputs.clientsPerWeek, 1)}.`
+    : `You need about ${breakEven} clients a week at a ${money0(init.inputs.ticket)} ticket to cover fixed costs. You entered ${formatNumber(init.inputs.clientsPerWeek, 1)}.`;
+---
+
+<div class="thc" data-thc>
+  <form class="calc__form" id="thc-form" novalidate autocomplete="off" aria-label="Take-home pay inputs">
+    <fieldset class="calc-step">
+      <legend><span class="step-no">01</span> Your book</legend>
+      <div class="field-row">
+        <div class="field">
+          <label for="th-ticket">Average ticket</label>
+          <div class="input">
+            <span class="input__affix">$</span>
+            <input id="th-ticket" type="number" inputmode="decimal" step="5" min="0" max="10000" value={init.inputs.ticket} data-th="ticket" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="th-clients">Clients per week</label>
+          <div class="input">
+            <input id="th-clients" type="number" inputmode="decimal" step="0.5" min="0" max="200" value={init.inputs.clientsPerWeek} data-th="clientsPerWeek" />
+            <span class="input__suffix">clients</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="th-weeks">Working weeks / year</label>
+          <div class="input">
+            <input id="th-weeks" type="number" inputmode="numeric" step="1" min="0" max="52" value={init.inputs.weeksPerYear} data-th="weeksPerYear" />
+            <span class="input__suffix">wks</span>
+          </div>
+        </div>
+      </div>
+      <div class="field-row field-row--3">
+        <div class="field">
+          <label for="th-hours">Chair hours per client</label>
+          <div class="input">
+            <input id="th-hours" type="number" inputmode="decimal" step="0.25" min="0.25" max="24" value={init.inputs.hoursPerClient} data-th="hoursPerClient" />
+            <span class="input__suffix">hrs</span>
+          </div>
+        </div>
+      </div>
+      <p class="hint hint--box">Use the number of clients you can actually fit and keep. A 6-hour braid appointment caps a solo braider at roughly one or two clients a day.</p>
+    </fieldset>
+
+    <fieldset class="calc-step">
+      <legend><span class="step-no">02</span> Fixed &amp; direct costs</legend>
+      <div class="field-row">
+        <div class="field">
+          <label for="th-rent">Booth rent per week</label>
+          <div class="input">
+            <span class="input__affix">$</span>
+            <input id="th-rent" type="number" inputmode="decimal" step="10" min="0" max="10000" value={init.inputs.rentPerWeek} data-th="rentPerWeek" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="th-rentweeks">Rent weeks / year</label>
+          <div class="input">
+            <input id="th-rentweeks" type="number" inputmode="numeric" step="1" min="0" max="52" value={init.inputs.rentWeeks} data-th="rentWeeks" />
+            <span class="input__suffix">wks</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="th-direct">Hair &amp; direct cost / client</label>
+          <div class="input">
+            <span class="input__affix">$</span>
+            <input id="th-direct" type="number" inputmode="decimal" step="1" min="0" max="5000" value={init.inputs.directCostPerClient} data-th="directCostPerClient" />
+          </div>
+        </div>
+      </div>
+      <div class="field-row field-row--3">
+        <div class="field">
+          <label for="th-other">Other monthly costs</label>
+          <div class="input">
+            <span class="input__affix">$</span>
+            <input id="th-other" type="number" inputmode="decimal" step="10" min="0" max="50000" value={init.inputs.monthlyOther} data-th="monthlyOther" />
+          </div>
+        </div>
+      </div>
+      <p class="hint hint--box">Other costs include insurance, booking software, phone share, marketing and continuing education. Do not include the hair you buy per client here — that goes in the direct cost field.</p>
+    </fieldset>
+
+    <fieldset class="calc-step">
+      <legend><span class="step-no">03</span> Fees &amp; tax set-aside</legend>
+      <div class="field-row field-row--2">
+        <div class="field">
+          <label for="th-fee">Card / processing fee</label>
+          <div class="input">
+            <input id="th-fee" type="number" inputmode="decimal" step="0.1" min="0" max="15" value={init.inputs.cardFeePct} data-th="cardFeePct" />
+            <span class="input__suffix">%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="th-tax">Tax set-aside</label>
+          <div class="input">
+            <input id="th-tax" type="number" inputmode="decimal" step="1" min="0" max="70" value={init.inputs.taxPct} data-th="taxPct" />
+            <span class="input__suffix">%</span>
+          </div>
+        </div>
+      </div>
+      <p class="hint hint--box">The tax set-aside is a planning reserve, not a tax rate. Self-employment tax, federal and state income tax vary by profit and location; confirm your own percentage with a tax professional.</p>
+    </fieldset>
+  </form>
+
+  <div class="cc__result">
+    <aside class="statement" aria-label="Take-home statement">
+      <div class="statement__head">
+        <span>Annual statement</span>
+        <strong data-th-out="clients">{formatNumber(init.clientsPerYear)} clients</strong>
+      </div>
+      <span class="statement__label">Take-home pay after set-aside</span>
+      <strong class="statement__big" data-th-out="takeHome" aria-live="polite" aria-atomic="true">{money0(init.takeHome)}</strong>
+      <div class="statement__sub">
+        <div>
+          <span>Per month</span>
+          <strong data-th-out="monthlyTakeHome">{money0(init.monthlyTakeHome)}</strong>
+        </div>
+        <div>
+          <span>Per working week</span>
+          <strong data-th-out="weeklyTakeHome">{money0(init.weeklyTakeHome)}</strong>
+        </div>
+        <div>
+          <span>Per chair hour</span>
+          <strong data-th-out="hourlyTakeHome">{money2(init.hourlyTakeHome)}</strong>
+        </div>
+      </div>
+
+      <ul class="statement__lines" data-th-lines>
+        {initLines.map((line) => (
+          <li class={line.cls}><span>{line.label}</span><span>{line.value}</span></li>
+        ))}
+      </ul>
+
+      <div class="break-even" data-th-out="breakEven" data-status={beStatus}>{beText}</div>
+
+      <div class="statement__foot">
+        <div>
+          <span>Gross revenue</span>
+          <strong data-th-out="gross">{money0(init.gross)}</strong>
+        </div>
+        <div>
+          <span>Pre-tax profit</span>
+          <strong data-th-out="preTaxProfit">{money0(init.preTaxProfit)}</strong>
+        </div>
+        <div>
+          <span>Rent share of revenue</span>
+          <strong data-th-out="rentShare">{init.rentSharePct.toFixed(1)}%</strong>
+        </div>
+      </div>
+
+      <p class="statement__fine">Planning model only. Excludes income tax credits, sales tax, equipment depreciation, savings and owner draws. Numbers update as you type and are never sent to a server.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+  import { computeTakeHome, formatMoney, formatNumber } from '../lib/calc.mjs';
+
+  const root = document.querySelector<HTMLElement>('[data-thc]');
+  if (root) {
+    const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('[data-th]'));
+    const out = (key: string) => root.querySelector<HTMLElement>(`[data-th-out="${key}"]`);
+    const linesEl = root.querySelector<HTMLElement>('[data-th-lines]');
+    const money0 = (n: number) => formatMoney(n, { decimals: 0 });
+    const money2 = (n: number) => formatMoney(n, { decimals: 2 });
+
+    const read = () => {
+      const data: Record<string, number> = {};
+      for (const input of inputs) {
+        const value = Number(input.value);
+        if (input.value.trim() !== '' && Number.isFinite(value)) data[input.dataset.th as string] = value;
+      }
+      return data;
+    };
+
+    const render = (writeBack = false) => {
+      const r = computeTakeHome(read());
+      const i = r.inputs;
+      if (writeBack) {
+        for (const input of inputs) {
+          const key = input.dataset.th as string;
+          const value = (i as Record<string, number>)[key];
+          if (value !== undefined) input.value = String(Number(value.toFixed(2)));
+        }
+      }
+      const be = r.breakEvenClientsPerWeek;
+      const set = (key: string, text: string) => {
+        const el = out(key);
+        if (el) el.textContent = text;
+      };
+      set('clients', `${formatNumber(r.clientsPerYear)} clients`);
+      set('takeHome', money0(r.takeHome));
+      set('monthlyTakeHome', money0(r.monthlyTakeHome));
+      set('weeklyTakeHome', money0(r.weeklyTakeHome));
+      set('hourlyTakeHome', money2(r.hourlyTakeHome));
+      set('gross', money0(r.gross));
+      set('preTaxProfit', money0(r.preTaxProfit));
+      set('rentShare', `${r.rentSharePct.toFixed(1)}%`);
+
+      const rows: [string, string, string][] = [
+        ['', 'Gross revenue', money0(r.gross)],
+        ['', `Booth rent · ${money0(i.rentPerWeek)}/wk × ${i.rentWeeks} wks`, `−${money0(r.rent)}`],
+        ['', `Hair & direct costs · ${r.clientsPerYear} clients`, `−${money0(r.direct)}`],
+        ['', 'Other monthly costs (insurance, phone, software)', `−${money0(r.other)}`],
+        ['', `Card fees · ${i.cardFeePct}%`, `−${money0(r.cardFees)}`],
+        ['is-subtotal', 'Pre-tax profit', money0(r.preTaxProfit)],
+        ['is-negative', `Tax set-aside · ${i.taxPct}%`, `−${money0(r.taxSetAside)}`],
+        ['is-total', 'Take-home pay', money0(r.takeHome)],
+      ];
+      if (linesEl) {
+        linesEl.innerHTML = rows
+          .map(([cls, label, value]) => `<li${cls ? ` class="${cls}"` : ''}><span>${label}</span><span>${value}</span></li>`)
+          .join('');
+      }
+
+      const beEl = out('breakEven');
+      if (beEl) {
+        const status = be === null ? 'clear' : i.clientsPerWeek >= be ? 'clear' : 'short';
+        beEl.dataset.status = status;
+        beEl.textContent =
+          be === null
+            ? 'At this ticket and cost per client, every booking adds to profit — there is no client break-even to clear.'
+            : status === 'clear'
+              ? `Fixed costs are covered at ${be} ${be === 1 ? 'client' : 'clients'} a week. You entered ${formatNumber(i.clientsPerWeek, 1)}.`
+              : `You need about ${be} clients a week at a ${money0(i.ticket)} ticket to cover fixed costs. You entered ${formatNumber(i.clientsPerWeek, 1)}.`;
+      }
+    };
+
+    for (const input of inputs) {
+      input.addEventListener('input', () => render(false));
+      input.addEventListener('change', () => render(true));
+      input.addEventListener('blur', () => render(true));
+    }
+  }
+</script>

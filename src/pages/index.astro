@@ -1,0 +1,405 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHead from '../components/SectionHead.astro';
+import PriceIndexTable from '../components/PriceIndexTable.astro';
+import FaqList from '../components/FaqList.astro';
+import CtaBand from '../components/CtaBand.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { styles, states, guides, HOME_FAQS, styleBySlug, guideReadingMinutes } from '../lib/data.mjs';
+import {
+  computeProQuote,
+  getMarketRange,
+  formatMoney,
+  formatPct,
+} from '../lib/calc.mjs';
+import { faqSchema, itemListSchema } from '../lib/seo.mjs';
+import { CONTACT_EMAIL } from '../lib/site.mjs';
+
+const knotless = styleBySlug('knotless-braids');
+const quote = computeProQuote(knotless, 'medium', 'midback');
+const marketIncl = getMarketRange(knotless, 'medium', 'midback', { hairIncluded: true });
+
+const breakdown = [
+  { cls: 'labor', label: 'Labor — your target pay', amount: quote.labor },
+  { cls: 'hair', label: `Hair — ${quote.packs} packs × ${formatMoney(quote.inputs.packCost, { decimals: 2 })}`, amount: quote.hairCost },
+  { cls: 'supplies', label: 'Supplies & add-ons', amount: quote.breakdown.supplies },
+  { cls: 'overhead', label: 'Overhead share', amount: quote.breakdown.overhead },
+  { cls: 'fees', label: `Card fee — ${formatPct(quote.inputs.feePct)}`, amount: quote.breakdown.fees },
+  { cls: 'profit', label: 'Profit buffer', amount: quote.breakdown.profit },
+].map((row) => ({ ...row, pct: (row.amount / quote.suggested) * 100 }));
+
+const boardSlugs = ['knotless-braids', 'box-braids', 'boho-braids', 'faux-locs'];
+const priceBoard = boardSlugs.map((slug) => {
+  const style = styleBySlug(slug);
+  const range = getMarketRange(style, 'medium', 'midback', { hairIncluded: true });
+  return { slug, name: style.name, low: range.low, high: range.high };
+});
+const knotlessBoard = priceBoard[0];
+
+const featuredGuides = guides.filter((g) => g.featured);
+const leadGuide = guides.find((g) => g.slug === 'how-much-do-braids-cost') || featuredGuides[0];
+const otherGuides = featuredGuides.filter((g) => g.slug !== leadGuide.slug).slice(0, 2);
+
+const byRank = [...states].sort((a, b) => b.rpp - a.rpp);
+const highStates = byRank.slice(0, 5);
+const lowStates = [...byRank].slice(-5).reverse();
+const barWidth = (rpp: number) => Math.max(6, Math.min(100, ((rpp - 80) / 35) * 100));
+const stateKnotless = (rpp: number) => getMarketRange(knotless, 'medium', 'midback', { rpp, hairIncluded: true });
+
+const schemas = [
+  faqSchema(HOME_FAQS),
+  itemListSchema({
+    name: 'Braid price benchmarks by style',
+    items: styles.map((s) => ({ name: `${s.name} prices`, href: `/braid-styles/${s.slug}/` })),
+  }),
+];
+
+const title = 'BraidLedger — Braid Pricing Calculator & 2026 Braid Cost Guide';
+const description =
+  'Free braid pricing calculator for braiders and a 2026 braid cost estimator for clients. Typical prices for 20 styles, all 50 states + DC, and every benchmark source labelled.';
+---
+
+<BaseLayout title={title} description={description} path="/" image="/og/home.png" imageAlt="BraidLedger — braid pricing and cost calculators" schemas={schemas}>
+  <!-- Hero -->
+  <section class="home-hero" data-hero>
+    <div class="home-hero__bg" aria-hidden="true">
+      <span class="home-hero__glow"></span>
+      <svg class="home-hero__braid" viewBox="0 0 640 260" fill="none" preserveAspectRatio="none">
+        <path d="M-20 130 C 80 30 140 30 220 130 S 360 230 440 130 S 560 30 660 130" stroke="rgba(255,255,255,.55)" stroke-width="2" />
+        <path d="M-20 130 C 80 230 140 230 220 130 S 360 30 440 130 S 560 230 660 130" stroke="rgba(255,255,255,.35)" stroke-width="2" />
+        <path d="M-20 130 C 100 90 180 170 300 130 S 500 90 660 130" stroke="rgba(255,199,44,.8)" stroke-width="2" />
+      </svg>
+    </div>
+    <div class="container home-hero__grid">
+      <div class="home-hero__copy">
+        <h1><span>What braids cost.</span><span class="home-hero__accent">What to charge.</span></h1>
+        <p class="home-hero__lede">
+          Free calculators for braiders and clients. Twenty styles, all 50 states + DC, and every price labelled with its source.
+        </p>
+        <div class="home-hero__actions">
+          <a class="btn btn--sun btn--lg" href="/braid-pricing-calculator/">
+            Price a set
+            <svg class="btn__arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="home-hero__link" href="/braid-cost-calculator/">Getting braids? Estimate your cost</a>
+        </div>
+      </div>
+
+      <div class="home-hero__stage">
+        <figure class="home-hero__media">
+          <div class="home-hero__float">
+            <picture>
+              <source
+                type="image/webp"
+                srcset="/images/hero-braids-640.webp 640w, /images/hero-braids-960.webp 960w, /images/hero-braids-1280.webp 1280w"
+                sizes="(max-width: 760px) 92vw, 44vw"
+              />
+              <img
+                class="home-hero__photo"
+                src="/images/hero-braids-960.jpg"
+                width="960"
+                height="1200"
+                alt="Back view of a woman with long box braids against a vivid orange backdrop"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </picture>
+            <span class="home-hero__sheen" aria-hidden="true"></span>
+            <a class="home-hero__credit" href="https://www.pexels.com/photo/11515382/" target="_blank" rel="noopener noreferrer">Photo: Thekehinde Ogunsanya / Pexels</a>
+            <figcaption class="hero-price">
+              <span class="hero-price__label">Typical US price · hair included</span>
+              <span class="hero-price__range">{formatMoney(knotlessBoard.low)}–{formatMoney(knotlessBoard.high)}</span>
+              <span class="hero-price__style"><a href="/braid-styles/knotless-braids/">Medium knotless braids · mid-back</a></span>
+            </figcaption>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Price board -->
+  <section class="price-board" aria-label="Popular braid prices">
+    <div class="container price-board__inner">
+      <div class="price-board__head">
+        <span class="price-board__title">What braids cost right now</span>
+        <span class="price-board__meta">US typical range · mid-back · hair included · 2026</span>
+        <a class="link-arrow price-board__all" href="/braid-styles/">All 20 styles <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+      <div class="price-board__grid">
+        {priceBoard.map((item) => (
+          <a class="price-board__item" href={`/braid-styles/${item.slug}/`}>
+            <span class="price-board__style">{item.name}</span>
+            <span class="price-board__range">{formatMoney(item.low)}–{formatMoney(item.high)}</span>
+            <span class="price-board__note">Medium · hair incl.</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Two paths -->
+  <section class="section calc-paths">
+    <div class="container calc-paths__grid">
+      <div class="pro-feature">
+        <span class="path-kicker">For braiders</span>
+        <h2>What should I charge?</h2>
+        <p class="path-copy">Start with the pay you want. Add hair, supplies, rent and card fees. Get a quote, deposit and break-even in one pass.</p>
+        <div class="pro-feature__quote">
+          <div class="pro-feature__price">
+            <span>Suggested quote</span>
+            <strong>{formatMoney(quote.suggested)}</strong>
+          </div>
+          <div>
+            <span>Effective hourly</span>
+            <strong>{formatMoney(quote.effectiveHourly, { decimals: 2 })}</strong>
+          </div>
+          <div>
+            <span>Deposit ({formatPct(quote.inputs.depositPct)})</span>
+            <strong>{formatMoney(quote.deposit, { decimals: 2 })}</strong>
+          </div>
+        </div>
+        <a class="btn btn--sun btn--lg" href="/braid-pricing-calculator/">Open the pricing calculator <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+
+      <div class="client-path">
+        <span class="path-kicker">For clients</span>
+        <h2>How much will mine cost?</h2>
+        <p class="path-copy">Pick a style, size, length and state to see a fair range — plus hair packs and chair time before you pay a deposit.</p>
+        <ul class="client-path__list">
+          {priceBoard.map((item) => (
+            <li>
+              <a href={`/braid-styles/${item.slug}/`}>
+                <span>{item.name}</span>
+                <strong>{formatMoney(item.low)}–{formatMoney(item.high)}</strong>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a class="link-arrow" href="/braid-cost-calculator/">Open the cost calculator <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Anatomy of a quote -->
+  <section class="section section--paper">
+    <div class="container">
+      <div class="anatomy">
+        <div class="anatomy__copy">
+          <h2 class="section-title">Most of what a client pays is chair time.</h2>
+          <p>
+            Default example: six hours of medium mid-back knotless braids at a $40-an-hour target. Labor alone is {formatMoney(quote.labor)} — {Math.round(breakdown[0].pct)}% of the {formatMoney(quote.suggested)} suggested quote. Hair adds {formatMoney(quote.hairCost)}; overhead, card fees and a small profit buffer make up the rest.
+          </p>
+          <p>
+            That is why copying the salon down the street fails. Two braiders can both quote $250 while one is earning far less per hour. The formula shows which one you are before you send the quote.
+          </p>
+          <p>
+            <a class="link-arrow" href="/braid-pricing-calculator/">
+              See how your numbers change the quote <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </p>
+        </div>
+
+        <div class="anatomy-card">
+          <div class="anatomy-card__head">
+            <strong>Where a {formatMoney(quote.suggested)} quote goes</strong>
+            <span class="mono muted">Medium knotless · 6 hrs · hair incl.</span>
+          </div>
+          <div class="stack-bar" role="img" aria-label={`Breakdown of a ${formatMoney(quote.suggested)} quote: labor ${formatMoney(quote.labor)}, hair ${formatMoney(quote.hairCost)}, supplies ${formatMoney(quote.breakdown.supplies)}, overhead ${formatMoney(quote.breakdown.overhead)}, card fee ${formatMoney(quote.feeCost)}, profit ${formatMoney(quote.breakdown.profit)}`}>
+            {breakdown.map((row) => (
+              <span class={`seg-${row.cls}`} style={`width:${row.pct.toFixed(2)}%`}></span>
+            ))}
+          </div>
+          <div class="anatomy-legend">
+            {breakdown.map((row) => (
+              <div class="legend-row">
+                <i class={`seg-${row.cls}`} aria-hidden="true"></i>
+                <span>{row.label}</span>
+                <span class="amt">{formatMoney(row.amount, { decimals: 2 })}</span>
+                <span class="pct">{row.pct.toFixed(1)}%</span>
+              </div>
+            ))}
+          </div>
+          <p class="anatomy-card__note">
+            Suggested price = (labor + hair + supplies + overhead) ÷ (1 − card fee {formatPct(quote.inputs.feePct)} − profit buffer {formatPct(quote.inputs.marginPct)}), rounded to the nearest $5. Effective pay after costs, fees and overhead: {formatMoney(quote.effectiveHourly, { decimals: 2 })}/hr.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Price index -->
+  <section class="section">
+    <div class="container">
+      <SectionHead
+        title="What braids cost, style by style."
+        note="US typical range for a medium, mid-back appointment with synthetic hair included. Green is published salon-menu data; blue is a BraidLedger estimate built from time, hair and nearby published styles."
+        actionHref="/braid-styles/"
+        actionLabel="Browse all 20 styles"
+      />
+      <PriceIndexTable caption="Typical US range, median, chair time and hair packs per style. Ranges are planning estimates rounded to $5, not quotes." />
+      <div class="section-foot">
+        <p class="table-note">
+          Want the long version? <a href="/guides/how-much-do-braids-cost/">How much do braids cost?</a> breaks down size, length, hair policy and state differences.
+        </p>
+        <a class="link-arrow" href="/braid-cost-calculator/">
+          Estimate your own appointment <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot placement="top" class="container" />
+
+  <!-- State band -->
+  <section class="section section--dark state-band">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__main">
+          <h2 class="section-title">Where braids cost the most — and the least.</h2>
+        </div>
+        <div class="section-head__note">
+          <p>
+            Local rent, insurance and wages move the same appointment up or down. We apply each state’s official price level to our national ranges, then round to $5.
+          </p>
+          <p class="section-head__action"><a class="link-arrow link-arrow--light" href="/braid-cost/">See all {states.length} state pages <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        </div>
+      </div>
+
+      <div class="state-cols">
+        <div class="state-col state-col--high">
+          <div class="state-col__head state-col__head--high"><i aria-hidden="true"></i> Highest price levels <span>Medium knotless</span></div>
+          {highStates.map((s) => {
+            const r = stateKnotless(s.rpp);
+            return (
+              <div class="state-item">
+                <a href={`/braid-cost/${s.slug}/`}>{s.name}</a>
+                <span class="state-track" aria-hidden="true"><span class="state-fill" style={`width:${barWidth(s.rpp).toFixed(1)}%`}></span></span>
+                <span class="state-val">{s.rpp.toFixed(1)} · {formatMoney(r.low)}–{formatMoney(r.high)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div class="state-col state-col--low">
+          <div class="state-col__head state-col__head--low"><i aria-hidden="true"></i> Lowest price levels <span>Medium knotless</span></div>
+          {lowStates.map((s) => {
+            const r = stateKnotless(s.rpp);
+            return (
+              <div class="state-item">
+                <a href={`/braid-cost/${s.slug}/`}>{s.name}</a>
+                <span class="state-track" aria-hidden="true"><span class="state-fill" style={`width:${barWidth(s.rpp).toFixed(1)}%`}></span></span>
+                <span class="state-val">{s.rpp.toFixed(1)} · {formatMoney(r.low)}–{formatMoney(r.high)}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="state-band__foot">
+        <p>US average = 100. Source: U.S. Bureau of Economic Analysis, Regional Price Parities by State (2025 data, released December 2026). Statewide figures; metros can differ.</p>
+        <a class="link-arrow link-arrow--light" href="/methodology/#states">How the state adjustment works <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guides -->
+  <section class="section">
+    <div class="container">
+      <SectionHead
+        title="The numbers, explained."
+        note="Plain-language guides to pricing, hair packs, deposits and taxes for US braiders and their clients."
+        actionHref="/guides/"
+        actionLabel="All guides"
+      />
+      <div class="guide-feature">
+        <article class="guide-lead">
+          <div class="guide-lead__meta">
+            <span class="cat">{leadGuide.category}</span>
+            <span>{guideReadingMinutes(leadGuide)} min read</span>
+          </div>
+          <h3><a href={`/guides/${leadGuide.slug}/`}>{leadGuide.title}</a></h3>
+          <p class="guide-lead__deck">{leadGuide.deck}</p>
+          <a class="link-arrow" href={`/guides/${leadGuide.slug}/`}>Read the guide <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </article>
+        <div class="guide-list">
+          {otherGuides.map((g) => (
+            <article class="guide-row">
+              <div class="guide-row__meta">
+                <span class="cat">{g.category}</span>
+                <span>{guideReadingMinutes(g)} min read</span>
+              </div>
+              <h3><a href={`/guides/${g.slug}/`}>{g.title}</a></h3>
+              <p class="guide-row__deck">{g.deck}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section--paper" id="faq">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <h2 class="section-title">Questions people ask before they trust a number.</h2>
+          <p class="faq-layout__note">
+            Still unsure? The <a href="/methodology/">methodology</a> shows every source and assumption, and you can <a href={`mailto:${CONTACT_EMAIL}`}>send a correction</a>.
+          </p>
+        </div>
+        <FaqList faqs={HOME_FAQS} />
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="Price the set. Check the range."
+    text="Two free calculators, no account, and the default example already loaded."
+    href="/braid-pricing-calculator/"
+    label="Open the pricing calculator"
+    secondaryHref="/braid-cost-calculator/"
+    secondaryLabel="Estimate an appointment"
+  />
+</BaseLayout>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const media = hero?.querySelector<HTMLElement>('.home-hero__media');
+  if (hero && media) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let raf = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let curX = 0;
+    let curY = 0;
+
+    const apply = () => {
+      curX += (targetX - curX) * 0.1;
+      curY += (targetY - curY) * 0.1;
+      media.style.setProperty('--tilt-x', `${(-curY * 7).toFixed(2)}deg`);
+      media.style.setProperty('--tilt-y', `${(curX * 10).toFixed(2)}deg`);
+      hero.style.setProperty('--spot-x', (curX * 44).toFixed(1));
+      hero.style.setProperty('--spot-y', (curY * 28).toFixed(1));
+      raf =
+        Math.abs(targetX - curX) > 0.002 || Math.abs(targetY - curY) > 0.002
+          ? requestAnimationFrame(apply)
+          : 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+
+    hero.addEventListener('pointermove', (event) => {
+      if (!fine.matches || reduce.matches) return;
+      const rect = hero.getBoundingClientRect();
+      targetX = Math.max(-0.5, Math.min(0.5, (event.clientX - rect.left) / rect.width - 0.5));
+      targetY = Math.max(-0.5, Math.min(0.5, (event.clientY - rect.top) / rect.height - 0.5));
+      kick();
+    });
+    hero.addEventListener('pointerleave', () => {
+      targetX = 0;
+      targetY = 0;
+      kick();
+    });
+  }
+</script>

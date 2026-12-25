@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { styles, states } from '../lib/data.mjs';
+
+const title = 'Page not found (404) — BraidLedger';
+const description = 'The page you were looking for does not exist. Open the braid pricing calculator, the cost calculator or browse braid styles and state price pages.';
+---
+
+<BaseLayout title={title} description={description} path="/404/" noindex={true}>
+  <section class="notfound">
+    <div class="container container--narrow">
+      <span class="notfound__code">Error 404 · Page not found</span>
+      <h1>This page slipped off the <em>ledger.</em></h1>
+      <p>
+        The link may be old, mistyped or moved. The calculators, {styles.length} style pages and {states.length} state pages are all still where you left them.
+      </p>
+      <div class="notfound__links">
+        <a class="btn btn--primary" href="/braid-pricing-calculator/">
+          Price a set as a braider
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn--ghost" href="/braid-cost-calculator/">Estimate my appointment</a>
+      </div>
+      <nav class="notfound__pop" aria-label="Popular pages">
+        <a href="/braid-styles/">All braid styles</a>
+        <a href="/braid-cost/">Braid costs by state</a>
+        <a href="/guides/">Guides</a>
+        <a href="/tools/">Tools</a>
+        <a href="/methodology/">Methodology</a>
+      </nav>
+    </div>
+  </section>
+</BaseLayout>

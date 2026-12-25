@@ -1,0 +1,37 @@
+---
+/**
+ * Decorative horizontal braid watermark. Used behind hero and CTA bands.
+ */
+const { class: className = '', width = 900, height = 180, variant = 'default' } = Astro.props as {
+  class?: string;
+  width?: number;
+  height?: number;
+  variant?: 'default' | 'light';
+};
+
+function strand(phase: number, amp: number, cycles: number, w: number, h: number, steps = 90) {
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = t * w;
+    const y = h / 2 + amp * Math.sin(2 * Math.PI * cycles * t + phase);
+    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d;
+}
+
+const amp = height * 0.3;
+const cycles = 2.5;
+const colors = variant === 'light'
+  ? { a: '#ffc72c', b: '#ffffff', c: '#8fa8ff' }
+  : { a: 'var(--terra)', b: 'var(--ink)', c: 'var(--gold)' };
+const strands = [
+  { d: strand(0, amp, cycles, width, height), color: colors.a },
+  { d: strand((2 * Math.PI) / 3, amp, cycles, width, height), color: colors.b },
+  { d: strand((4 * Math.PI) / 3, amp, cycles, width, height), color: colors.c },
+];
+---
+
+<svg class={className} viewBox={`0 0 ${width} ${height}`} fill="none" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+  {strands.map((s) => <path d={s.d} stroke={s.color} stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />)}
+</svg>

@@ -1,0 +1,317 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Calculator from '../components/Calculator.astro';
+import TakeHomeCalculator from '../components/TakeHomeCalculator.astro';
+import FaqList from '../components/FaqList.astro';
+import GuideCard from '../components/GuideCard.astro';
+import CtaBand from '../components/CtaBand.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { styleBySlug, guideBySlug, groups } from '../lib/data.mjs';
+import { computeProQuote, formatMoney, formatNumber, formatPct } from '../lib/calc.mjs';
+import { breadcrumbSchema, faqSchema, webAppSchema, articleSchema } from '../lib/seo.mjs';
+
+const path = '/braid-pricing-calculator/';
+const title = 'Braid Pricing Calculator — What to Charge for Braids (2026)';
+const description =
+  'Free braid pricing calculator for braiders. Enter chair hours, hair, overhead and your target pay to get a suggested quote, deposit, effective hourly rate and a local market check.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Braid pricing calculator', href: path },
+];
+
+function example({ kicker, name, slug, size, length, inputs, note }: any) {
+  const style = styleBySlug(slug);
+  const q = computeProQuote(style, size, length, { inputs });
+  const sizeLabel = style.sizes.find((s: any) => s.id === size)?.label || size;
+  return {
+    kicker,
+    name,
+    note,
+    rows: [
+      ['Style', style.name],
+      ['Size & length', `${sizeLabel} · ${length === 'midback' ? 'mid-back' : length}`],
+      ['Hair', q.inputs.hairIncluded ? `${q.packs} packs × ${formatMoney(q.inputs.packCost, { decimals: 2 })}` : `Client supplies ${q.packs} packs`],
+      ['Chair time', `${formatNumber(q.inputs.hours, 1)} hrs at ${formatMoney(q.inputs.hourlyTarget)}/hr`],
+      ['Overhead share', `${formatMoney(q.overheadPerHour, { decimals: 2 })}/hr × ${formatNumber(q.inputs.hours, 1)} hrs`],
+      ['Fees & margin', `${formatPct(q.inputs.feePct)} card fee · ${formatPct(q.inputs.marginPct)} buffer`],
+    ] as [string, string][],
+    quote: q,
+    hourly: formatMoney(q.effectiveHourly, { decimals: 2 }),
+  };
+}
+
+const examples = [
+  example({
+    kicker: 'Example 01 · Home studio',
+    name: 'Building a book, keeping costs low',
+    note: '$35/hr target, $250 monthly overhead spread over 50 billable hours, medium box braids with hair included.',
+    slug: 'box-braids',
+    size: 'medium',
+    length: 'midback',
+    inputs: { hourlyTarget: 35, overheadMonthly: 250, billableHours: 50, supplies: 5, feePct: 2.9, marginPct: 10, hairIncluded: true },
+  }),
+  example({
+    kicker: 'Example 02 · Salon booth renter',
+    name: 'Established braider, small waist-length knotless',
+    note: '$50/hr target, $1,500 monthly booth rent and insurance, 90 billable hours, small waist-length knotless braids.',
+    slug: 'knotless-braids',
+    size: 'small',
+    length: 'waist',
+    inputs: { hourlyTarget: 50, overheadMonthly: 1500, billableHours: 90, supplies: 8, extrasCost: 0, feePct: 3.1, marginPct: 12, hairIncluded: true },
+  }),
+  example({
+    kicker: 'Example 03 · Mobile braider',
+    name: 'Client supplies the hair',
+    note: '$45/hr target, $500 monthly overhead over 60 billable hours, medium boho braids, client buys the hair.',
+    slug: 'boho-braids',
+    size: 'medium',
+    length: 'midback',
+    inputs: { hourlyTarget: 45, overheadMonthly: 500, billableHours: 60, supplies: 10, feePct: 2.9, marginPct: 10, hairIncluded: false },
+  }),
+];
+
+const faqs = [
+  {
+    q: 'How much should I charge for braids?',
+    a: `Start with your costs instead of a competitor's menu. Add chair hours × your target hourly pay, hair and supplies, and your share of monthly overhead. Divide by 1 minus your card fee and profit buffer, then round to a clean price. With the default example — medium mid-back knotless braids, $40/hour, $900 monthly overhead over 80 billable hours — the suggested quote is ${formatMoney(400)} with hair included.`,
+  },
+  {
+    q: 'Should my braid prices include hair?',
+    a: 'Either model works if you are consistent. Hair-included pricing is simpler for clients and protects your margin when pack prices rise, but you carry the cost of extra packs. Service-only pricing makes the labor clear and asks clients to bring the right hair. Whatever you choose, say it on every quote and menu — most complaints come from mismatched expectations, not from the price itself.',
+  },
+  {
+    q: 'What is a good hourly rate for a braider?',
+    a: 'There is no single national rate. A useful starting point is the take-home pay you need divided by the chair hours you can realistically fill, then add overhead and tax. Many US braiders use $35–$60 per chair hour as a planning target in 2026, but the right number depends on your market, speed and experience. Test any target against your local market range in the calculator.',
+  },
+  {
+    q: 'How do I cover booth rent with my braid prices?',
+    a: `Divide your monthly rent and fixed costs by the hours you can realistically fill. At $900 a month over 80 billable hours, for example, overhead is ${formatMoney(11.25, { decimals: 2 })} per chair hour — ${formatMoney(67.5, { decimals: 2 })} on a six-hour appointment. The calculator adds that share automatically; the take-home calculator below shows rent as a percentage of revenue.`,
+  },
+  {
+    q: 'Why is my suggested price above the market range?',
+    a: 'Usually because the inputs assume a high hourly target, slow chair time or heavy overhead relative to your local market. That is not automatically wrong — experienced braiders with full books often sit above the mid-market. But if your quotes keep landing above the range and you are not booking out, check whether your real average hours are lower, whether you are allocating too much overhead, or whether your profit buffer is set higher than your market can bear.',
+  },
+  {
+    q: 'Does the calculator include taxes?',
+    a: 'No. The suggested quote covers your target pay, direct costs, overhead, card fees and profit buffer. Income tax and self-employment tax are not added to the client price line. The take-home calculator sets aside a percentage you choose (25% in the default example) so you can see what is left after a tax reserve.',
+  },
+];
+
+const relatedGuides = [
+  guideBySlug('how-much-to-charge-for-braids'),
+  guideBySlug('how-to-raise-braiding-prices'),
+  guideBySlug('booth-rent-vs-commission-braider'),
+].filter(Boolean);
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  webAppSchema({
+    name: 'Braid pricing calculator',
+    description,
+    path,
+  }),
+  faqSchema(faqs),
+  articleSchema({
+    title: 'Braid pricing calculator: what to charge for braids',
+    description,
+    path,
+    image: '/og/pricing-calculator.png',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    section: 'Tools',
+    about: 'Braid pricing',
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/pricing-calculator.png" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="For braiders · 2026 price edition"
+      title="Braid pricing calculator: what to charge, <em>on paper.</em>"
+      lede="Enter your chair time, hair cost and monthly overhead to get a defensible quote — with deposit, effective hourly pay and a market check built in. The default example is already loaded; change any number to make it yours."
+      meta={['Free · no sign-up', 'Settings stay on this device', '20 styles · all 50 states + DC']}
+      class="page-hero--compact"
+    />
+  </div>
+
+  <section class="section section--tight section--flush-top">
+    <div class="container">
+      <Calculator />
+    </div>
+  </section>
+
+  <AdSlot placement="top" class="container" />
+
+  <!-- How it works -->
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="How the math works"
+        title="Four steps between a guess and a <em>quote.</em>"
+        note="The calculator runs a simple, transparent formula — the same one a bookkeeper would use to price any service. Nothing is hidden in a black box, and you can override every auto-estimate."
+        actionHref="/methodology/#pro-formula"
+        actionLabel="Read the full methodology"
+      />
+      <div class="formula-strip">
+        <div class="formula-strip__item">
+          <span class="step-no">01</span>
+          <strong>Add up your real costs</strong>
+          <p>Chair hours × your target pay, hair packs × cost per pack, plus supplies and any add-ons such as curls or a take-down.</p>
+        </div>
+        <div class="formula-strip__item">
+          <span class="step-no">02</span>
+          <strong>Carry your share of overhead</strong>
+          <p>Monthly overhead ÷ billable hours = overhead per chair hour. The default — $900 a month over 80 billable hours — is {formatMoney(11.25, { decimals: 2 })} an hour, or {formatMoney(67.5, { decimals: 2 })} on a six-hour set.</p>
+        </div>
+        <div class="formula-strip__item">
+          <span class="step-no">03</span>
+          <strong>Gross up for fees &amp; margin</strong>
+          <p>Divide by 1 − card fee − profit buffer. The fee and the buffer come out of the price, not out of your hourly pay.</p>
+        </div>
+        <div class="formula-strip__item">
+          <span class="step-no">04</span>
+          <strong>Check the local market</strong>
+          <p>Compare your number with the typical range for your state. Above it? Fine if your speed or demand supports it. Below it? You may be underpricing.</p>
+        </div>
+      </div>
+
+      <div class="prose-split">
+        <div>
+          <h3>What “target pay per hour” means</h3>
+          <p>
+            It is the money you want each chair hour to put in your pocket before business overhead, card fees and taxes — not the amount you pay yourself after everything else. If you want to take home $40 for every hour you spend braiding, enter 40. The calculator then adds hair, supplies and overhead on top, so the client price covers them.
+          </p>
+          <h3>Override the estimate with your own speed</h3>
+          <p>
+            BraidLedger pre-fills chair hours and hair packs from the style, size and length. Those are planning averages. If you finish medium knotless in five hours, or you always use seven packs on a waist-length set, type your real numbers. The <a href="/guides/how-much-to-charge-for-braids/">pricing guide</a> walks through how to time your last ten appointments.
+          </p>
+          <h3>What the quote leaves out</h3>
+          <p>
+            The suggested price does not include sales tax, income tax, self-employment tax, equipment depreciation, card-reader hardware, or the unpaid hours you spend answering DMs and cleaning tools. The take-home calculator below helps you see the after-tax picture, and the <a href="/guides/braiding-business-tax-checklist/">tax checklist</a> covers what to track from day one.
+          </p>
+        </div>
+        <aside class="callout callout--warn">
+          <p class="callout__title">Watch the market status, not just the total</p>
+          <p class="callout__text">
+            A $400 quote looks great until you notice the hair-included market range for your area is $200–$300. That does not mean the quote is wrong — it means you need a reason the market can see: faster hands, a private suite, hair included, a portfolio that books out. The calculator tells you how far above or below the range you are so you can make that choice on purpose.
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Worked examples -->
+  <section class="section">
+    <div class="container">
+      <SectionHead
+        eyebrow="Worked examples"
+        title="Three braiders, three <em>different</em> prices."
+        note="Same engine, different inputs. These are generated with the production calculator, not typed by hand — so you can reproduce every number by entering the same settings."
+      />
+      <div class="example-grid">
+        {examples.map((ex) => (
+          <article class="example-card">
+            <div class="example-card__head">
+              <span class="example-card__kick">{ex.kicker}</span>
+              <h3>{ex.name}</h3>
+              <p>{ex.note}</p>
+            </div>
+            <div class="example-rows">
+              {ex.rows.map(([label, value]) => (
+                <div><span>{label}</span><span>{value}</span></div>
+              ))}
+            </div>
+            <div class="example-card__foot">
+              <div>
+                <span>Suggested quote</span>
+                <strong>{formatMoney(ex.quote.suggested)}</strong>
+              </div>
+              <div class="example-card__hourly">
+                <span>Effective hourly</span>
+                <strong>{ex.hourly}</strong>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <p class="table-note">
+        Examples include default card-fee, margin and overhead settings as listed. Market ranges are hair-included benchmarks; California and other high-cost states will sit higher than the US average.
+      </p>
+    </div>
+  </section>
+
+  <AdSlot placement="inArticle" class="container" />
+
+  <!-- Take-home calculator -->
+  <section class="section section--paper" id="take-home">
+    <div class="container">
+      <SectionHead
+        eyebrow="Take-home &amp; break-even calculator"
+        title="What does your chair actually <em>pay you?</em>"
+        note="A quote is not take-home pay. Plug in your average ticket, client count, rent and costs to see annual take-home after a tax set-aside, an hourly equivalent, and how many clients a week you need just to cover fixed costs."
+      />
+      <TakeHomeCalculator />
+      <div class="prose-split prose-split--notes">
+        <div>
+          <h3>Reading the statement</h3>
+          <p>
+            Gross revenue is your ticket × clients × working weeks. Fixed costs (rent and “other monthly costs”) are taken out in full; hair and direct costs are multiplied by the number of clients; card fees are charged on gross. What remains is pre-tax profit. The tax set-aside is a planning reserve you choose, and take-home pay is what is left.
+          </p>
+        </div>
+        <div>
+          <h3>Booth rent or commission?</h3>
+          <p>
+            If you pay commission instead of rent, set booth rent to $0 and raise the “other monthly costs” or card fee to reflect what the salon takes. To compare the two models properly, read <a href="/guides/booth-rent-vs-commission-braider/">booth rent vs. commission</a> — then test your own numbers here.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <p class="eyebrow">Pricing questions</p>
+          <h2 class="section-title">Before you send the <em>quote.</em></h2>
+          <p class="faq-layout__note">
+            These answers apply to US braiders in 2026. For the formula behind them, read <a href="/guides/how-much-to-charge-for-braids/">how much to charge for braids</a>.
+          </p>
+        </div>
+        <FaqList faqs={faqs} />
+      </div>
+    </div>
+  </section>
+
+  <!-- Related guides -->
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="Go deeper"
+        title="Guides that pair with this <em>calculator.</em>"
+        actionHref="/guides/"
+        actionLabel="All guides"
+      />
+      <div class="guide-grid">
+        {relatedGuides.map((g) => <GuideCard guide={g} />)}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Client checking a quote?"
+    title="See the typical range before you <em>book.</em>"
+    text="The cost calculator uses the same benchmarks from the other side of the chair: pick a style, size, length and state to see what an appointment usually costs with and without hair."
+    href="/braid-cost-calculator/"
+    label="Open the cost calculator"
+    secondaryHref="/braid-cost/"
+    secondaryLabel="Costs by state"
+  />
+</BaseLayout>

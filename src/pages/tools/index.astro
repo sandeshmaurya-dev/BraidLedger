@@ -1,0 +1,204 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageHero from '../../components/PageHero.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { styles, states, guides } from '../../lib/data.mjs';
+import { breadcrumbSchema, itemListSchema } from '../../lib/seo.mjs';
+
+const path = '/tools/';
+const title = 'Free Braiding Tools & Calculators — BraidLedger';
+const description =
+  'Every free tool on BraidLedger: a braid pricing calculator for braiders, a braid cost estimator for clients, a take-home and break-even calculator, plus style and state price indexes.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Tools', href: path },
+];
+
+const tools = [
+  {
+    no: '01 · Braiders',
+    name: 'Braid pricing calculator',
+    href: '/braid-pricing-calculator/',
+    text: 'Enter chair hours, hair cost, overhead and your target pay to get a suggested quote, a deposit and balance, your effective hourly rate and a check against the local market range.',
+    list: [
+      'Suggested price rounded to $5',
+      'Deposit and card fee worked in',
+      'Compare with your state’s range',
+      'Copy a client-ready quote or print it',
+    ],
+    cta: 'Open pricing calculator',
+    dark: true,
+    tag: 'Most used',
+  },
+  {
+    no: '02 · Clients',
+    name: 'Braid cost calculator',
+    href: '/braid-cost-calculator/',
+    text: 'Pick a style, size, length and state to see what an appointment typically costs — with hair included and service-only — plus chair time and hair packs.',
+    list: [
+      'Ranges for 20 styles in four lengths',
+      'All 50 states + DC price levels',
+      'Hair budget if you bring your own',
+      'Copy a summary to send your braider',
+    ],
+    cta: 'Open cost calculator',
+    dark: false,
+    tag: 'No inputs saved',
+  },
+  {
+    no: '03 · Braiders',
+    name: 'Take-home & break-even calculator',
+    href: '/braid-pricing-calculator/#take-home',
+    text: 'A quote is not take-home pay. Enter your average ticket, clients per week, rent and costs to see annual take-home after a tax reserve, an hourly equivalent and your break-even client count.',
+    list: [
+      'Annual and monthly take-home',
+      'Pre-tax profit and tax set-aside',
+      'Break-even clients per week',
+      'Rent as a share of revenue',
+    ],
+    cta: 'Open take-home calculator',
+    dark: false,
+    tag: 'Updated with tax reserve',
+  },
+];
+
+const reference = [
+  {
+    no: 'Index · 20 styles',
+    name: 'Braid style price guide',
+    href: '/braid-styles/',
+    text: 'Typical US ranges, medians, chair time and hair packs for 20 braid styles — each row labelled published or modeled, with its source.',
+    cta: 'Browse styles',
+  },
+  {
+    no: 'Index · 50 states + DC',
+    name: 'Braid costs by state',
+    href: '/braid-cost/',
+    text: 'Every state’s BEA regional price level and the same medium knotless benchmark adjusted for local costs, with a full price page per state.',
+    cta: 'Browse states',
+  },
+  {
+    no: 'Guides · 8 in depth',
+    name: 'Braiding business & cost guides',
+    href: '/guides/',
+    text: 'How much to charge, how much braids cost, hair pack counts, booth rent vs. commission, deposits, raising prices and taxes.',
+    cta: 'Read guides',
+  },
+];
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  itemListSchema({
+    name: 'BraidLedger tools',
+    items: [
+      { name: 'Braid pricing calculator', href: '/braid-pricing-calculator/' },
+      { name: 'Braid cost calculator', href: '/braid-cost-calculator/' },
+      { name: 'Take-home and break-even calculator', href: '/braid-pricing-calculator/#take-home' },
+      { name: 'Braid style price guide', href: '/braid-styles/' },
+      { name: 'Braid costs by state', href: '/braid-cost/' },
+      { name: 'Braiding guides', href: '/guides/' },
+    ],
+  }),
+];
+---
+
+
+<BaseLayout title={title} description={description} path={path} image="/og/default.png" imageAlt="BraidLedger tools" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Free tools · no sign-up"
+      title="Every calculator and index, <em>in one place.</em>"
+      lede="Three working calculators and two reference indexes, built on one transparent dataset. No accounts, no paywalls and no numbers sent to a server — the math runs in your browser."
+      meta={[`${tools.length} calculators`, `${styles.length} styles · ${states.length} states`, 'Free · privacy-first']}
+    />
+  </div>
+
+  <!-- Calculators -->
+  <section class="section section--tight section--flush-top">
+    <div class="container">
+      <div class="tool-grid">
+        {tools.map((tool) => (
+          <article class:list={['tool-card', { 'tool-card--dark': tool.dark }]}>
+            <span class="tool-card__num">{tool.no} · {tool.tag}</span>
+            <h2 class="tool-card__title" style="font-size: clamp(1.42rem, 1.3rem + 0.5vw, 1.72rem);">
+              <a class="tool-card__link" href={tool.href}>{tool.name}</a>
+            </h2>
+            <p>{tool.text}</p>
+            <ul class="tool-card__list">
+              {tool.list.map((item) => <li>{item}</li>)}
+            </ul>
+            <div class="tool-card__foot">
+              <span class="tool-card__cta">{tool.cta}</span>
+              <svg class="tool-card__arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 13.5L13.5 2.5M13.5 2.5H5M13.5 2.5V11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Reference -->
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="Reference indexes"
+        title="Data you can check, <em>not just read.</em>"
+        note="Both indexes are built from the same data as the calculators. Every style row is labelled published or modeled, and every state row cites the official price level behind it."
+      />
+      <div class="info-grid">
+        {reference.map((item) => (
+          <article class="info-card">
+            <span class="info-card__no">{item.no}</span>
+            <h3><a href={item.href} style="text-decoration: underline; text-decoration-color: var(--terra); text-underline-offset: 3px;">{item.name}</a></h3>
+            <p>{item.text}</p>
+            <p class="info-card__aside"><a href={item.href}>{item.cta} →</a></p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <AdSlot placement="top" class="container" />
+
+  <!-- How tools work -->
+  <section class="section">
+    <div class="container">
+      <div class="prose-split">
+        <div>
+          <p class="eyebrow">How the tools work</p>
+          <h2 class="section-title">One formula, <em>shown in public.</em></h2>
+          <p>
+            All three calculators use the same engine, and both reference indexes come from the same dataset. When a guide quotes a figure, it is generated by that engine rather than typed by hand — so you can reproduce it by entering the same settings.
+          </p>
+          <p>
+            For braiders, the pricing calculator adds labor, hair, supplies and overhead, then grosses up for card fees and a profit buffer; the take-home calculator takes your real ticket and client count to show what is left after costs and a tax reserve. For clients, the cost calculator translates the published and modeled benchmarks into a range for the style, size, length and state you choose.
+          </p>
+          <p>
+            <a href="/methodology/">Read the full methodology</a> for equations, sources, assumptions and limits.
+          </p>
+        </div>
+        <aside class="callout callout--note">
+          <p class="callout__title">Your numbers stay yours</p>
+          <p class="callout__text">
+            Every calculation runs in your browser. The pricing calculator may keep your settings in this browser’s local storage so you do not re-enter them next time; the cost calculator saves nothing. Nothing is sent to a BraidLedger server, and no account is needed. See the <a href="/privacy/">privacy policy</a> for the full detail.
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Free · no sign-up · works on your phone"
+    title="Start with the numbers you <em>already know.</em>"
+    text={`The pricing calculator opens with a realistic example already loaded — ${guides.length} guides and ${styles.length} style pages are there when you want the reasoning behind it.`}
+    href="/braid-pricing-calculator/"
+    label="Open the pricing calculator"
+    secondaryHref="/braid-cost-calculator/"
+    secondaryLabel="Estimate an appointment"
+  />
+</BaseLayout>

@@ -1,0 +1,86 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import LegalLayout from '../components/LegalLayout.astro';
+import { CONTACT_EMAIL } from '../lib/site.mjs';
+import { breadcrumbSchema } from '../lib/seo.mjs';
+
+const path = '/disclaimer/';
+const title = 'Disclaimer — BraidLedger';
+const description =
+  'BraidLedger provides general planning estimates and information about braid pricing and costs. It is not financial, legal, tax or professional advice, and no figure is a quote.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Disclaimer', href: path },
+];
+
+const toc = [
+  { id: 'general', label: 'General information' },
+  { id: 'estimates', label: 'Estimates, not quotes' },
+  { id: 'professional', label: 'No professional advice' },
+  { id: 'sources', label: 'Published vs. modeled data' },
+  { id: 'third-party', label: 'Third parties & ads' },
+  { id: 'contact', label: 'Reporting corrections' },
+];
+
+const schemas = [breadcrumbSchema(crumbs)];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/default.png" imageAlt="BraidLedger disclaimer" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Legal · Disclaimer"
+      title="What these numbers are — <em>and are not.</em>"
+      lede="BraidLedger exists to make braid pricing transparent. That only works if the limits are just as clear as the numbers. Please read this page before relying on any figure for a booking, a quote, a tax filing or a business decision."
+      class="page-hero--compact"
+    />
+  </div>
+
+  <LegalLayout toc={toc} updated="December 23, 2026">
+    <h2 id="general">1. General information only</h2>
+    <p>
+      The calculators, price tables, state adjustments, guides and other content on BraidLedger are provided for general informational and planning purposes. They are written for a US audience and reflect the US market and data available in December 2026. Practices, prices, taxes and regulations differ by state, city, country and individual, and may change after our last update.
+    </p>
+
+    <h2 id="estimates">2. Estimates are not quotes, offers or guarantees</h2>
+    <p>
+      A “suggested quote” or price range from BraidLedger is a mathematical planning estimate based on the inputs you or we provide. It is not a quote or offer from any braider, salon, product seller or service provider, and it does not guarantee that any braider will charge that price or any client will pay it. Actual prices depend on factors the model does not capture — including the braider’s experience, portfolio, demand, location within a state, hair type and density, hair length and quality, extra services, and the terms agreed between the parties.
+    </p>
+    <p>
+      Chair-time, hair-pack and wear-duration estimates are typical planning figures, not promises about a specific appointment. Hair-included and service-only prices depend on what the braider’s menu actually includes.
+    </p>
+
+    <h2 id="professional">3. No financial, legal, tax or licensing advice</h2>
+    <p>
+      Nothing on BraidLedger is financial, investment, accounting, tax, legal or licensing advice. The take-home calculator’s tax set-aside is a planning reserve that you choose — it is not a tax calculation, a filing, or a prediction of your liability. Booth rent, commission, deposits, cancellation policies, pricing and tax rules are governed by your contracts and by federal, state and local law that varies by location and can change.
+    </p>
+    <p>
+      Before acting on anything you read here, consult a qualified professional — an accountant or enrolled agent for taxes, a lawyer for contracts and business structure, and your state cosmetology or barbering board for licensing and sanitation requirements. Use of BraidLedger does not create any professional or fiduciary relationship.
+    </p>
+
+    <h2 id="sources">4. Published vs. modeled data</h2>
+    <p>
+      Our benchmarks distinguish between two kinds of evidence. “Published” ranges are derived from publicly listed salon menus or published pricing guides, normalized to include standard synthetic hair; they are snapshots, not audits, and menus change or omit details. “Modeled” ranges are BraidLedger’s own estimates built from typical chair time, hair pack counts, pack costs and nearby published styles — they are not collected market medians and should be treated as rough planning guides only.
+    </p>
+    <p>
+      State adjustments use Bureau of Economic Analysis Regional Price Parities, which measure overall regional price levels and are statewide averages; they are not a braiding-specific index and do not capture metro differences. The full method, factors and source list are on the <a href="/methodology/">methodology page</a>. If a source changes or an error is found, we may correct figures and update the page date without notice.
+    </p>
+
+    <h2 id="third-party">5. Third-party links, sources and advertising</h2>
+    <p>
+      BraidLedger links to third-party websites for sources, reference and convenience, and displays labelled advertising or sponsorships that support the site. We do not control and are not responsible for third-party content, products, services, prices or privacy practices. Links and ads are not endorsements. Advertisers and sponsors do not set prices, choose sources, write guides or influence calculator outputs.
+    </p>
+    <p>
+      To the fullest extent permitted by law, BraidLedger and its operator disclaim liability for any loss or damage arising from reliance on the content or tools provided here. See the <a href="/terms/">terms of use</a> for the full limitation of liability.
+    </p>
+
+    <h2 id="contact">6. Reporting corrections</h2>
+    <p>
+      Found a number that looks wrong, a source that has moved or a state page that does not match your local market? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with the page URL and what you believe is incorrect. Corrections are checked against the cited source and updated where warranted. Accuracy matters more to us than defending a number.
+    </p>
+    <p>See also: <a href="/privacy/">privacy policy</a>, <a href="/terms/">terms of use</a>, <a href="/methodology/">methodology &amp; data</a>.</p>
+  </LegalLayout>
+</BaseLayout>

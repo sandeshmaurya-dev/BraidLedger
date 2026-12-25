@@ -1,0 +1,162 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHead from '../components/SectionHead.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { styles, states, guides, sources } from '../lib/data.mjs';
+import { CONTACT_EMAIL } from '../lib/site.mjs';
+import { breadcrumbSchema, itemListSchema } from '../lib/seo.mjs';
+
+const path = '/about/';
+const title = 'About BraidLedger: Who Builds It & Why the Numbers Are Open';
+const description =
+  'BraidLedger publishes free braid pricing and cost calculators, transparent 2026 price benchmarks for 20 styles and state price levels for all 50 states + DC.';
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'About', href: path },
+];
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  itemListSchema({
+    name: 'About BraidLedger',
+    items: [
+      { name: 'Methodology & data', href: '/methodology/' },
+      { name: 'Tools', href: '/tools/' },
+      { name: 'Advertise', href: '/advertise/' },
+    ],
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/about.png" imageAlt="About BraidLedger" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="About"
+      title="Braid pricing, <em>minus the guesswork.</em>"
+      lede={`BraidLedger is a free, independent reference for what braids cost and what braiders should charge. It turns chair time, hair packs, overhead and official state price levels into numbers you can check — not vibes you have to trust.`}
+      meta={[`${styles.length} styles benchmarked`, `${states.length} state price pages`, `${guides.length} in-depth guides`, `${sources.length} cited sources`]}
+    />
+  </div>
+
+  <section class="section section--tight section--flush-top">
+    <div class="container">
+      <div class="prose-split" style="margin-top: 0;">
+        <div>
+          <h2 class="section-title" style="font-size: clamp(1.9rem, 1.45rem + 1.8vw, 2.7rem);">Why this site <em>exists.</em></h2>
+          <p>
+            Search “how much do braids cost” and you get a dozen listicles with ranges that were true somewhere, some year, for some braider. Search “how much to charge for braids” and you get hourly-rate advice that ignores rent, card fees, hair and the hours a set actually takes. Braiders deserve a calculator that shows its work; clients deserve a straight answer before they send a deposit.
+          </p>
+          <p>
+            BraidLedger started from a spreadsheet: one tab for the cost of a chair hour, one for market prices by style, size and length, and one for how the two compare. The site is that spreadsheet, turned into tools anyone can use without a login.
+          </p>
+          <p>
+            It is built for two readers at once. A braider in Atlanta or Los Angeles can price a set from their real costs and see where it lands against the local market. A client in London, Toronto, Sydney or New York can look up what an appointment typically costs for the exact style, size and length they want, and learn what to ask before booking.
+          </p>
+        </div>
+        <aside class="callout callout--note">
+          <p class="callout__title">What BraidLedger is not</p>
+          <p class="callout__text">
+            It is not a booking platform, a directory of braiders, or a review site. It does not sell email lists or require an account. There are no invented “verified” testimonials and no paid rankings. Where the data is modeled rather than collected, the label says so.
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="How we work"
+        title="Four rules that keep the numbers <em>honest.</em>"
+        note="These are not marketing lines. They are the editorial constraints every page and calculator has to pass before it ships."
+      />
+      <div class="info-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+        <article class="info-card">
+          <span class="info-card__no">Rule 01 · Labelling</span>
+          <h3>Published and modeled never mix silently</h3>
+          <p>Twelve of our twenty style benchmarks are published ranges from salon-menu indexes or pricing guides. Eight are modeled from chair time, hair packs and nearby published styles. Every table, page and calculator result labels which is which, and the modeled inputs are documented on the <a href="/methodology/#model">methodology page</a>.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__no">Rule 02 · Sources</span>
+          <h3>Every external figure has a link</h3>
+          <p>Price indexes, the Bureau of Economic Analysis regional price parities, card-processing fee assumptions and tax-reserve planning rules are all cited in the footer of the page that uses them, with an access date. The full <a href="/methodology/#sources">source list</a> is public.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__no">Rule 03 · Reproducibility</span>
+          <h3>Examples come from the engine</h3>
+          <p>When a guide says the default knotless quote is $400 or take-home pay is $31,600 at default settings, that figure is generated at build time by the same tested code that powers the calculators. Change the default, and every page changes with it. There are no hand-typed examples waiting to go stale.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__no">Rule 04 · Privacy</span>
+          <h3>Your numbers never leave your browser</h3>
+          <p>All calculator math runs on your device. The pricing calculator may remember your settings in local storage; the cost calculator stores nothing. No account, no email, no server-side calculation. Details are in the <a href="/privacy/">privacy policy</a>.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <p class="eyebrow">Who it’s for</p>
+          <h2 class="section-title">One dataset, <em>two sides of the chair.</em></h2>
+          <p class="faq-layout__note">
+            Braiding is a two-sided market. Braiders set prices; clients compare them. Giving both sides the same benchmarks makes the conversation about scope and quality instead of guesswork.
+          </p>
+        </div>
+        <div>
+          <div class="tip-grid" style="margin-top: 0; grid-template-columns: 1fr;">
+            <div class="tip-card tip-card--braider">
+              <span class="tip-card__label">If you braid</span>
+              <p>Use the pricing calculator to build a quote from your target pay, hair cost, supplies and overhead, then check it against the market range for your state. Use the take-home calculator to see what your book actually pays after rent, costs and a tax reserve. The guides cover deposits, price increases, booth rent vs. commission and tax records.</p>
+            </div>
+            <div class="tip-card">
+              <span class="tip-card__label">If you book braids</span>
+              <p>Use the cost calculator to see a realistic range for your style, size, length and state — with hair included and service-only. Each style page explains what moves the price and what to ask before paying a deposit. The 2026 cost guide walks through size, length, hair policy, tipping and deposits.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--paper section--tight">
+    <div class="container">
+      <div class="prose-split" style="margin-top: 0;">
+        <div>
+          <p class="eyebrow">Funding &amp; independence</p>
+          <h2 class="section-title" style="font-size: clamp(1.8rem, 1.4rem + 1.6vw, 2.5rem);">Free to use, <em>clearly funded.</em></h2>
+          <p>
+            BraidLedger is supported by clearly labelled display advertising and direct sponsorships. Ads never influence a price range, a ranking or a calculator result, and sponsors are not presented as endorsements. We do not sell user data because we do not collect it.
+          </p>
+          <p>
+            If you spot an error, a stale source or a range that does not match your market, send it in. Corrections are reviewed against the cited source and, where warranted, the page is updated with a new date.
+          </p>
+          <p>
+            <a class="link-arrow" href="/methodology/">Read the methodology <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </p>
+        </div>
+        <div class="info-card">
+          <span class="info-card__no">Contact</span>
+          <h3>Corrections &amp; questions</h3>
+          <p>Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> for corrections, data questions or press enquiries. Sponsorship and advertising enquiries go to the same address with “advertise” in the subject line.</p>
+          <p class="info-card__aside">Typical reply time: 2–3 business days. BraidLedger is an independent website, not a salon or a booking agency.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Free · no sign-up · works on your phone"
+    title="Start with your numbers — <em>not ours.</em>"
+    text="The default example is already loaded, so the first answer takes seconds. Then change one field at a time and watch what moves."
+    href="/braid-pricing-calculator/"
+    label="Open the pricing calculator"
+    secondaryHref="/braid-cost-calculator/"
+    secondaryLabel="Estimate an appointment"
+  />
+</BaseLayout>

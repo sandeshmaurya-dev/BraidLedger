@@ -1,0 +1,204 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import GuideBlocks from '../../components/GuideBlocks.astro';
+import FaqList from '../../components/FaqList.astro';
+import GuideCard from '../../components/GuideCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import {
+  guides,
+  guideBySlug,
+  guideReadingMinutes,
+  sourceById,
+} from '../../lib/data.mjs';
+import { CONTACT_EMAIL } from '../../lib/site.mjs';
+import { breadcrumbSchema, faqSchema, articleSchema } from '../../lib/seo.mjs';
+
+export function getStaticPaths() {
+  return guides.map((guide: any) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+const { guide } = Astro.props as { guide: any };
+const path = `/guides/${guide.slug}/`;
+const minutes = guideReadingMinutes(guide);
+const updatedLabel = 'December 23, 2026';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Guides', href: '/guides/' },
+  { name: guide.title, href: path },
+];
+
+const sections = guide.sections || [];
+const toc = [
+  ...sections.map((s: any) => ({ id: s.id, label: s.heading })),
+  { id: 'faq', label: 'Frequently asked questions' },
+  { id: 'sources', label: 'Sources' },
+];
+
+const resolvedSources = (guide.sources || [])
+  .map((id: string) => sourceById(id))
+  .filter(Boolean);
+
+const relatedGuides = (guide.relatedGuides || [])
+  .map((slug: string) => guideBySlug(slug))
+  .filter(Boolean)
+  .slice(0, 3);
+
+const otherGuides = guides
+  .filter((g: any) => g.slug !== guide.slug && !(guide.relatedGuides || []).includes(g.slug))
+  .slice(0, 3);
+
+const tools = guide.tools || [
+  { href: '/braid-pricing-calculator/', label: 'Braid pricing calculator' },
+  { href: '/braid-cost-calculator/', label: 'Braid cost calculator' },
+];
+
+const title = guide.metaTitle || guide.title;
+const description = guide.description;
+const image = `/og/guide-${guide.slug}.png`;
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  articleSchema({
+    title: guide.title,
+    description,
+    path,
+    image,
+    datePublished: '2026-12-23',
+    dateModified: guide.updated || '2026-12-23',
+    section: guide.category,
+    about: guide.title,
+  }),
+  faqSchema(guide.faqs || []),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image={image} imageAlt={guide.title} type="article" publishedTime="2026-12-23T00:00:00+00:00" modifiedTime={`${guide.updated || '2026-12-23'}T00:00:00+00:00`} schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <header class="article-hero">
+      <div class="article-head">
+        <p class="eyebrow">{guide.category} · Braider &amp; client guide</p>
+        <h1 class="article-head__title">{guide.title}</h1>
+        <p class="article-head__deck">{guide.deck}</p>
+        <div class="article-meta">
+          <span class="cat">{guide.category}</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span>{minutes} min read</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span>Updated {updatedLabel}</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span>US prices · 2026</span>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <div class="container article-layout">
+    <article class="article-body">
+      {guide.answer && (
+        <div class="answer-box">
+          <span class="answer-box__label">The short answer</span>
+          <p>{guide.answer}</p>
+        </div>
+      )}
+
+      {guide.keyPoints && guide.keyPoints.length > 0 && (
+        <div class="key-points">
+          <span class="key-points__label">Key points</span>
+          <ul>
+            {guide.keyPoints.map((point: string) => <li>{point}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {sections.map((section: any) => (
+        <section aria-labelledby={section.id}>
+          <h2 id={section.id}>{section.heading}</h2>
+          <GuideBlocks blocks={section.blocks} />
+        </section>
+      ))}
+
+      {guide.faqs && guide.faqs.length > 0 && (
+        <section aria-labelledby="faq">
+          <h2 id="faq">Frequently asked questions</h2>
+          <FaqList faqs={guide.faqs} />
+        </section>
+      )}
+
+      {resolvedSources.length > 0 && (
+        <div class="article-sources" id="sources">
+          <h2>Sources &amp; notes</h2>
+          <ul>
+            {resolvedSources.map((s: any) => (
+              <li>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> — {s.usedFor} Accessed December 2026.
+              </li>
+            ))}
+            <li>
+              <strong>State adjustments:</strong> U.S. Bureau of Economic Analysis, Regional Price Parities by State (2025 data, released December 10, 2026). See the <a href="/methodology/#states">methodology</a>.
+            </li>
+          </ul>
+          <p class="table-note">
+            Figures are planning estimates for the US market in 2026, not legal, tax or financial advice. Prices change by city, braider and season. Corrections are welcome at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          </p>
+        </div>
+      )}
+    </article>
+
+    <aside class="article-aside">
+      <div class="aside-card">
+        <span class="aside-card__label">Tools for this guide</span>
+        <h3>Put a number on it</h3>
+        <p>Run your own hours, costs and state through the calculators — no sign-up, nothing sent to a server.</p>
+        <a class="btn btn--primary btn--sm" href={tools[0]?.href || '/braid-pricing-calculator/'}>
+          {tools[0]?.label || 'Open the pricing calculator'}
+        </a>
+        {tools[1] && (
+          <p style="margin-top: 10px; margin-bottom: 0;"><a href={tools[1].href}>{tools[1].label} →</a></p>
+        )}
+      </div>
+
+      <nav class="toc" aria-label="On this page">
+        <span class="toc__label">On this page</span>
+        <ol>
+          {toc.map((item: any) => (
+            <li><a href={`#${item.id}`}>{item.label}</a></li>
+          ))}
+        </ol>
+      </nav>
+
+      <AdSlot placement="sidebar" />
+    </aside>
+  </div>
+
+  <!-- Related guides -->
+  <section class="section section--paper section--tight">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__main">
+          <p class="eyebrow">Keep reading</p>
+          <h2 class="section-title">Related <em>guides.</em></h2>
+        </div>
+        <div class="section-head__note">
+          <p><a class="link-arrow" href="/guides/">All guides <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        </div>
+      </div>
+      <div class="guide-grid">
+        {(relatedGuides.length > 0 ? relatedGuides : otherGuides).map((g: any) => <GuideCard guide={g} />)}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Free · no sign-up · works on your phone"
+    title={guide.cta?.title || 'Put your own numbers on it'}
+    text={guide.cta?.text || 'The calculators turn the ideas in this guide into a quote or a price range in under a minute.'}
+    href={guide.cta?.href || '/braid-pricing-calculator/'}
+    label={guide.cta?.label || 'Open the pricing calculator'}
+    secondaryHref="/braid-cost-calculator/"
+    secondaryLabel="Estimate an appointment"
+  />
+</BaseLayout>

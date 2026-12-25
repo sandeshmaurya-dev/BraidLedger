@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "accessed": "2026-12-23",
+    "note": "Every external figure used by BraidLedger traces to a source listed here. Price indexes are snapshots of publicly listed salon menus or published pricing guides; they are not audits and do not cover every market."
+  },
+  "sources": [
+    {
+      "id": "zoca-knotless",
+      "name": "My Hair Salons / Zoca knotless braids price index",
+      "publisher": "MyHairSalons (Zoca)",
+      "url": "https://www.myhairsalons.com/services/knotless-braids",
+      "usedFor": "Knotless braid benchmark ($200–$300 for medium, mid-back, hair included). Prices from 68 US salon menus, updated December 22, 2026.",
+      "note": "BraidLedger normalizes the published range to include standard synthetic hair.",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "barber-list",
+      "name": "The Barber List services price index",
+      "publisher": "The Barber List",
+      "url": "https://thebarberlists.com/services",
+      "usedFor": "Box braids ($160–$250) and boho braids ($240–$350) benchmarks; cross-check for twist ranges.",
+      "note": "Published salon-menu ranges collected in 2026. Many menus do not state whether hair is included; BraidLedger normalizes to hair included.",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "workhint",
+      "name": "How to start a hair braiding business with no staff",
+      "publisher": "Workhint",
+      "url": "https://blog.workhint.com/blog/start-hair-braiding-business-no-staff",
+      "usedFor": "Cornrows ($60–$150) and feed-in braids ($100–$220) benchmarks; broad range check for box and knotless braids.",
+      "note": "Published example ranges from a July 2026 braiding-business guide. Treated as a broad market reference, not a survey.",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "bea-rpp",
+      "name": "Regional Price Parities by State: All Items (SARPP), 2025",
+      "publisher": "U.S. Bureau of Economic Analysis",
+      "url": "https://www.bea.gov/news/2026/real-personal-consumption-expenditures-state-and-real-personal-income-state-2025",
+      "usedFor": "State price-level adjustments on all state cost pages and in both calculators.",
+      "note": "Released December 10, 2026. U.S. = 100; BraidLedger uses RPP ÷ 100 as a multiplier for national braid price benchmarks.",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "stripe-pricing",
+      "name": "Stripe pricing",
+      "publisher": "Stripe",
+      "url": "https://stripe.com/pricing",
+      "usedFor": "Default card processing fee of 2.9% in the quote and take-home calculators.",
+      "note": "Default is a planning assumption, not a quote. Braiders should enter the rate their own processor charges.",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "irs-small-business",
+      "name": "Small business and self-employed tax center",
+      "publisher": "Internal Revenue Service",
+      "url": "https://www.irs.gov/businesses/small-businesses-self-employed",
+      "usedFor": "Tax checklist guide; default 25% set-aside in the take-home calculator.",
+      "note": "General educational reference only, not tax advice. Tax rates and rules depend on the braider’s situation and location.",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "sba-licenses",
+      "name": "Apply for licenses and permits",
+      "publisher": "U.S. Small Business Administration",
+      "url": "https://www.sba.gov/business-guide/launch-your-business/apply-licenses-permits",
+      "usedFor": "Licensing and registration checklist guide.",
+      "note": "General educational reference. State cosmetology and salon rules vary and change.",
+      "accessed": "2026-12-23"
+    }
+  ]
+}

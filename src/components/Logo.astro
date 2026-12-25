@@ -1,0 +1,9 @@
+---
+import BraidMark from './BraidMark.astro';
+const { variant = 'default', href = '/' } = Astro.props as { variant?: 'default' | 'light'; href?: string };
+---
+
+<a class:list={['brand', `brand--${variant}`]} href={href} aria-label="BraidLedger — home">
+  <BraidMark size={32} variant={variant} class="brand__mark" />
+  <span class="brand__word">Braid<em>Ledger</em></span>
+</a>

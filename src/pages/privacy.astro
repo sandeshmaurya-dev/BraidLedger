@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import LegalLayout from '../components/LegalLayout.astro';
+import { CONTACT_EMAIL, PRO_STORAGE_KEY, CONSENT_STORAGE_KEY } from '../lib/site.mjs';
+import { breadcrumbSchema } from '../lib/seo.mjs';
+
+const path = '/privacy/';
+const title = 'Privacy Policy — BraidLedger';
+const description =
+  'How BraidLedger handles calculator inputs, local storage, optional advertising and analytics, cookies and your privacy choices. Your calculations stay in your browser.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Privacy policy', href: path },
+];
+
+const toc = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'calculator-data', label: 'Calculator inputs' },
+  { id: 'storage', label: 'Storage on your device' },
+  { id: 'cookies', label: 'Cookies & optional scripts' },
+  { id: 'advertising', label: 'Advertising' },
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'hosting', label: 'Hosting logs' },
+  { id: 'rights', label: 'Your rights' },
+  { id: 'children', label: 'Children' },
+  { id: 'changes', label: 'Changes' },
+  { id: 'contact', label: 'Contact' },
+];
+
+const schemas = [breadcrumbSchema(crumbs)];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/default.png" imageAlt="BraidLedger privacy policy" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Legal · Privacy"
+      title="Privacy policy, <em>in plain English.</em>"
+      lede="BraidLedger is a static website with no accounts and no server-side calculators. This page explains exactly what runs in your browser, what may be stored on your device, and what optional third parties can load — and only with your permission where consent is required."
+      class="page-hero--compact"
+    />
+  </div>
+
+  <LegalLayout toc={toc} updated="December 23, 2026">
+    <h2 id="overview">1. Overview</h2>
+    <p>
+      BraidLedger (“we”, “us”, “the site”) publishes free braid pricing and cost calculators, price reference pages and guides at this website. We do not operate user accounts, accept payments for the tools, send newsletters or require you to submit personal information to use anything here.
+    </p>
+    <p>
+      The short version: your inputs and results are calculated on your own device and are not sent to us. If the site operator has configured advertising or analytics, those scripts load only after you accept them on the consent banner (where a banner is shown). If they are not configured, the site loads no third-party scripts at all.
+    </p>
+
+    <h2 id="calculator-data">2. Calculator inputs</h2>
+    <p>
+      Everything you type into the braid pricing calculator, the cost calculator and the take-home calculator is processed entirely in your browser. We do not transmit, log or store those values on any server. No calculation requires an account, email address or payment.
+    </p>
+    <p>
+      The only values that appear in a URL are the non-sensitive preset choices the tools write so a result can be shared or bookmarked — for example a style name, size, length, state or hair toggle. Please avoid putting personal details into any field, and do not paste another person’s confidential information into the quote text.
+    </p>
+
+    <h2 id="storage">3. Storage on your device (local storage)</h2>
+    <p>BraidLedger uses your browser’s local storage for a small number of clearly named keys:</p>
+    <ul>
+      <li><strong>{PRO_STORAGE_KEY}</strong> — saves the settings you enter in the braid pricing calculator (such as your target hourly pay, monthly overhead and billable hours) so they are remembered on your next visit. It stays on your device and can be cleared by clearing site data in your browser.</li>
+      <li><strong>{CONSENT_STORAGE_KEY}</strong> — remembers whether you chose to accept or decline optional scripts on the consent banner. It contains only that choice.</li>
+    </ul>
+    <p>
+      The client cost calculator does not save your choices to local storage; it only reflects them in the page and URL for sharing. We do not use fingerprinting, cross-site tracking or advertising identifiers set by us.
+    </p>
+
+    <h2 id="cookies">4. Cookies &amp; optional third-party scripts</h2>
+    <p>
+      Depending on how the site operator has configured the build, the site may offer two optional services: Google AdSense for display advertising and Plausible for aggregate analytics. Where these are configured, a consent banner asks you to accept them or continue with “Essential only”. Optional scripts are not injected into the page until you accept. You can change your mind at any time with the “Privacy choices” link in the footer.
+    </p>
+    <p>
+      When you continue with essential only, the calculators still work in full. Third-party services may set or read cookies or similar identifiers only in line with their own policies and your choices. See the sections below for what each service does.
+    </p>
+
+    <h2 id="advertising">5. Advertising (Google AdSense)</h2>
+    <p>
+      If the site operator has configured Google AdSense (a valid publisher ID and slot IDs), clearly labelled ad slots may be present on some pages. After you accept optional scripts, Google and its partners may use cookies, web beacons and IP addresses to serve and measure ads, limit repeat impressions and — where you have consented — personalise advertising. Before consent, the AdSense script is not loaded at all.
+    </p>
+    <p>
+      Google’s use of advertising cookies is described in <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">How Google uses cookies in advertising</a> and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>. You can manage ad personalisation through <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google Ad Settings</a>. Advertisers do not receive your calculator inputs from us — we never send them anywhere.
+    </p>
+    <p>
+      <strong>EEA, UK and Switzerland:</strong> where required, the site operator should deploy a Google-certified consent management platform (CMP) or equivalent consent signal so that ads are served in line with Google’s EU user consent policy. This banner supports an accept/decline choice but is not itself a certified CMP; see the deployment documentation for details.
+    </p>
+
+    <h2 id="analytics">6. Analytics (Plausible)</h2>
+    <p>
+      If configured, Plausible analytics may be loaded after you accept optional scripts to count page views and understand which pages are useful. Plausible is designed to be privacy-friendly: it uses aggregate data, does not use advertising cookies and does not build cross-site profiles of individuals. Please refer to the <a href="https://plausible.io/data-policy" target="_blank" rel="noopener noreferrer">Plausible data policy</a> for its current practices. Analytics are optional; declining them has no effect on any tool.
+    </p>
+
+    <h2 id="hosting">7. Hosting logs &amp; third-party links</h2>
+    <p>
+      BraidLedger is served as a static site by a hosting provider. Like most web hosts, the provider may automatically record standard technical data — such as IP address, browser user agent, requested URL, timestamp and error logs — for security, performance and abuse prevention. We do not use those logs to identify readers or combine them with other data. Outbound links to sources, publishers and other websites are governed by those sites’ own privacy policies.
+    </p>
+
+    <h2 id="rights">8. Your privacy rights</h2>
+    <p>
+      Depending on where you live (for example, under the GDPR in the EEA and UK, or the CCPA/CPRA in California), you may have rights to access, correct, delete or restrict processing of personal data, to object to processing, to withdraw consent, and to opt out of the “sale” or “sharing” of personal information. We do not sell personal information and do not knowingly collect personal information through the calculators.
+    </p>
+    <p>
+      You can withdraw consent for optional scripts at any time via the “Privacy choices” link in the footer, and clear local storage in your browser settings. For requests that relate to data held by a third party such as Google, we may point you to that provider’s controls. To contact us with a privacy request, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+    </p>
+
+    <h2 id="children">9. Children</h2>
+    <p>
+      BraidLedger is a general-audience site about braid pricing and small-business costs. It is not directed at children under 13 and we do not knowingly collect personal information from children. If you believe a child has provided personal information to us, please contact us and we will delete it.
+    </p>
+
+    <h2 id="changes">10. Changes to this policy</h2>
+    <p>
+      We may update this policy when the site changes — for example, when an advertising or analytics provider is added or removed. The “last updated” date at the top shows the current version. Material changes will be reflected on this page. Continued use of the site after an update means you accept the revised policy.
+    </p>
+
+    <h2 id="contact">11. Contact</h2>
+    <p>
+      Questions about this policy or how the site handles data can be sent to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. See also the <a href="/terms/">terms of use</a>, the <a href="/disclaimer/">disclaimer</a> and the <a href="/about/">about page</a>.
+    </p>
+  </LegalLayout>
+</BaseLayout>

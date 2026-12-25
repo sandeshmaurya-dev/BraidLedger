@@ -1,0 +1,25 @@
+---
+const { toc = [], updated = 'December 23, 2026' } = Astro.props as {
+  toc?: { id: string; label: string }[];
+  updated?: string;
+};
+---
+
+<div class="container">
+  <div class="legal-layout">
+    <article class="legal-body">
+      <p class="legal-body__updated">Last updated · {updated}</p>
+      <slot />
+    </article>
+    {toc.length > 0 && (
+      <aside class="legal-toc" aria-label="On this page">
+        <span class="legal-toc__label">On this page</span>
+        <ul>
+          {toc.map((item) => (
+            <li><a href={`#${item.id}`}>{item.label}</a></li>
+          ))}
+        </ul>
+      </aside>
+    )}
+  </div>
+</div>

@@ -1,0 +1,340 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import StyleMatrix from '../../components/StyleMatrix.astro';
+import StyleCard from '../../components/StyleCard.astro';
+import GuideCard from '../../components/GuideCard.astro';
+import FaqList from '../../components/FaqList.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import {
+  styles,
+  states,
+  styleBySlug,
+  groupById,
+  guidesForStyle,
+  guideBySlug,
+} from '../../lib/data.mjs';
+import {
+  getMarketRange,
+  computeHours,
+  computePacks,
+  computeProQuote,
+  formatMoney,
+  formatNumber,
+  formatPct,
+} from '../../lib/calc.mjs';
+import { breadcrumbSchema, faqSchema, articleSchema } from '../../lib/seo.mjs';
+
+export function getStaticPaths() {
+  return styles.map((style: any) => ({ params: { slug: style.slug }, props: { style } }));
+}
+
+const { style } = Astro.props as { style: any };
+const path = `/braid-styles/${style.slug}/`;
+const group = groupById(style.group);
+
+const money = (n: number) => formatMoney(n);
+const money2 = (n: number) => formatMoney(n, { decimals: 2 });
+const hours = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1)} hrs`;
+
+const rangeIncl = getMarketRange(style, 'medium', 'midback', { hairIncluded: true });
+const rangeExcl = getMarketRange(style, 'medium', 'midback', { hairIncluded: false });
+const rangeLarge = getMarketRange(style, 'large', 'shoulder', { hairIncluded: true });
+const rangeSmallWaist = getMarketRange(style, 'small', 'waist', { hairIncluded: true });
+const chairHours = computeHours(style, 'medium', 'midback');
+const packs = computePacks(style, 'medium', 'midback');
+const hairCost = packs * style.packCost;
+const defaultQuote = computeProQuote(style, 'medium', 'midback');
+const isPublished = style.benchmark.basis === 'published';
+const styleLower = style.name.toLowerCase();
+
+const answer =
+  `${style.name} typically cost ${money(rangeIncl.low)}–${money(rangeIncl.high)} for a medium, mid-back appointment with standard synthetic hair included — about ${formatNumber(chairHours, 1)} hours in the chair and ${packs} packs of hair. Expect roughly ${money(rangeExcl.low)}–${money(rangeExcl.high)} if you bring your own hair.`;
+
+const basisLine = isPublished
+  ? `The benchmark is based on published salon-menu data (${style.benchmark.source.name}) normalized to include standard synthetic hair.`
+  : `The benchmark is a BraidLedger estimate modeled from typical chair time, hair packs and published 2026 prices for nearby styles — not a collected menu median.`;
+
+const keyPoints = [
+  `Typical range: ${money(rangeIncl.low)}–${money(rangeIncl.high)} for medium, mid-back, standard synthetic hair included.`,
+  `Chair time: about ${formatNumber(chairHours, 1)} hours. Hair: ${packs} packs, roughly ${money(Math.round(hairCost))} at ${money2(style.packCost)} per pack.`,
+  `Large shoulder-length sets run about ${money(rangeLarge.low)}–${money(rangeLarge.high)}; small waist-length sets about ${money(rangeSmallWaist.low)}–${money(rangeSmallWaist.high)}.`,
+  `Typical wear: ${style.maintenance}`,
+];
+
+const sampleStateSlugs = ['california', 'new-york', 'florida', 'illinois', 'texas', 'georgia', 'ohio', 'arkansas'];
+const sampleStates = sampleStateSlugs
+  .map((slug) => states.find((s: any) => s.slug === slug))
+  .filter(Boolean)
+  .map((s: any) => {
+    const r = getMarketRange(style, 'medium', 'midback', { rpp: s.rpp, hairIncluded: true });
+    return { state: s, low: r.low, high: r.high };
+  });
+
+const faqs = [
+  {
+    q: `How much do ${styleLower} cost in 2026?`,
+    a: `For a medium, mid-back appointment with standard synthetic hair included, ${styleLower} typically cost ${money(rangeIncl.low)}–${money(rangeIncl.high)} in the US. Large shoulder-length sets run about ${money(rangeLarge.low)}–${money(rangeLarge.high)}, and small waist-length sets about ${money(rangeSmallWaist.low)}–${money(rangeSmallWaist.high)}. Prices move up or down by roughly 10–15% with your state's price level.`,
+  },
+  {
+    q: `How much are ${styleLower} without hair?`,
+    a: `If you supply the hair, expect a service-only price of roughly ${money(rangeExcl.low)}–${money(rangeExcl.high)} for medium mid-back ${styleLower}. You would buy about ${packs} packs of pre-stretched synthetic hair, which usually costs $4–$8 per pack depending on brand and length.`,
+  },
+  ...style.faqs,
+];
+
+const guidePool = [
+  ...guidesForStyle(style),
+  guideBySlug('how-much-do-braids-cost'),
+  guideBySlug('how-much-to-charge-for-braids'),
+  guideBySlug('braiding-hair-packs-guide'),
+].filter(Boolean);
+const relatedGuides = guidePool.filter((g: any, i: number) => guidePool.findIndex((x: any) => x.slug === g.slug) === i).slice(0, 3);
+
+const relatedStyles = style.related.map((slug: string) => styleBySlug(slug)).filter(Boolean);
+const source = style.benchmark.source;
+const sourceIsExternal = /^https?:\/\//.test(source.url);
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Braid styles', href: '/braid-styles/' },
+  { name: style.name, href: path },
+];
+
+const title = `${style.name} Prices in 2026: Cost by Size, Length & State`;
+const description = `${style.name} cost about ${money(rangeIncl.low)}–${money(rangeIncl.high)} for medium mid-back with hair in 2026. Prices by size, length and state, chair time, hair packs, and what to ask before booking.`;
+
+const toc = [
+  { id: 'about', label: `About ${styleLower}` },
+  { id: 'price', label: 'Price by size & length' },
+  { id: 'drivers', label: 'What drives the price' },
+  { id: 'hair', label: 'Hair packs & cost' },
+  { id: 'states', label: 'Prices by state' },
+  { id: 'faq', label: 'FAQs' },
+  { id: 'sources', label: 'Sources' },
+];
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  articleSchema({
+    title: `${style.name} prices in 2026`,
+    description,
+    path,
+    image: `/og/style-${style.slug}.png`,
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    section: 'Braid style prices',
+    about: `${style.name} prices`,
+  }),
+  faqSchema(faqs),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image={`/og/style-${style.slug}.png`} imageAlt={`${style.name} price guide`} schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+  </div>
+
+  <header class="style-hero">
+    <div class="container style-hero__grid">
+      <div>
+        <h1 class="style-hero__title">{style.name} prices in <em>2026.</em></h1>
+        <p class="style-hero__lede">{answer}</p>
+        <div class="style-hero__actions">
+          <a class="btn btn--primary" href={`/braid-pricing-calculator/?style=${style.slug}`}>
+            Price this style
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn--ghost" href={`/braid-cost-calculator/?style=${style.slug}`}>Estimate as a client</a>
+        </div>
+        <div class="style-hero__meta">
+          <span class:list={['basis', `basis--${style.benchmark.basis}`]}><i aria-hidden="true"></i>{isPublished ? 'Published benchmark' : 'Modeled estimate'}</span>
+          <span class="basis">{group.label} · 2026</span>
+          <span class="basis">Updated Dec 2026</span>
+        </div>
+      </div>
+
+      <aside class="style-quote" aria-label={`${style.name} price summary`}>
+        <div class="style-quote__head">
+          <span>Typical US range · 2026</span>
+          <span class:list={['basis', `basis--${style.benchmark.basis}`]}><i aria-hidden="true"></i>{isPublished ? 'Published' : 'Modeled'}</span>
+        </div>
+        <strong class="style-quote__range">{money(rangeIncl.low)}–{money(rangeIncl.high)}</strong>
+        <p class="style-quote__spec">Medium · mid-back · standard synthetic hair included</p>
+        <div class="style-quote__rows">
+          <div class="style-quote__row"><span>Chair time</span><strong>{formatNumber(chairHours, 1)} hrs</strong></div>
+          <div class="style-quote__row"><span>Hair needed</span><strong>{packs} packs</strong></div>
+          <div class="style-quote__row"><span>Hair cost at {money2(style.packCost)}/pack</span><strong>≈ {money(Math.round(hairCost))}</strong></div>
+          <div class="style-quote__row"><span>Without hair (service only)</span><strong>{money(rangeExcl.low)}–{money(rangeExcl.high)}</strong></div>
+          <div class="style-quote__row"><span>Median benchmark</span><strong>{money(style.benchmark.median)}</strong></div>
+          <div class="style-quote__row"><span>Braider quote at default settings</span><strong>{money(defaultQuote.suggested)}</strong></div>
+        </div>
+        <p class="style-quote__foot">
+          Source: {sourceIsExternal ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a> : <a href={source.url}>{source.name}</a>}. {basisLine}
+        </p>
+      </aside>
+    </div>
+  </header>
+
+  <div class="container style-layout">
+    <article class="style-main">
+      <div class="answer-box">
+        <span class="answer-box__label">Quick answer</span>
+        <p>{answer}</p>
+      </div>
+
+      <div class="key-points">
+        <span class="key-points__label">Key facts</span>
+        <ul>
+          {keyPoints.map((point) => <li>{point}</li>)}
+        </ul>
+      </div>
+
+      <h2 id="about">About {styleLower}</h2>
+      <p>{style.summary}</p>
+      <p>{style.intro}</p>
+      <p>{style.why}</p>
+
+      <h2 id="price">What {styleLower} cost by size and length</h2>
+      <p>
+        The table below shows the typical US market range for {styleLower} at every size and length we cover, with standard synthetic hair included. Rows are braid size; columns are finished length. Read across a row to see what extra length adds, and down a column to see what smaller parts add.
+      </p>
+      <StyleMatrix style={style} mode="market" caption={`Typical US market range for ${styleLower}, standard synthetic hair included, rounded to $5.`} />
+      <p>
+        Want a price for your own hours and costs rather than the market? The <a href={`/braid-pricing-calculator/?style=${style.slug}`}>pricing calculator</a> opens with {styleLower} selected. For a local range, pick your state in the <a href={`/braid-cost-calculator/?style=${style.slug}`}>cost calculator</a>.
+      </p>
+
+      <h2 id="drivers">What drives the price</h2>
+      <p>Four things explain most of the difference between one {styleLower} quote and another:</p>
+      <ul class="prose-list">
+        {style.drivers.map((driver: string) => <li>{driver}</li>)}
+      </ul>
+      <div class="tip-grid">
+        <div class="tip-card tip-card--braider">
+          <span class="tip-card__label">For braiders</span>
+          <p>{style.pricingTip}</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-card__label">For clients</span>
+          <p>{style.clientTip}</p>
+        </div>
+      </div>
+
+      <h2 id="hair">Hair packs and hair cost</h2>
+      <p>
+        {style.hairNote} For a medium, mid-back set, plan on about {packs} packs — roughly {money(Math.round(hairCost))} at an estimated {money2(style.packCost)} per pack. Smaller parts and longer lengths usually need more; large short sets need less.
+      </p>
+      <StyleMatrix style={style} mode="packs" caption={`Estimated packs of standard synthetic hair for one ${styleLower} appointment.`} />
+
+      <h2 id="states">How {styleLower} prices vary by state</h2>
+      <p>
+        Braid prices track local costs such as rent, insurance and wages. BraidLedger applies the US Bureau of Economic Analysis regional price parity (RPP) for each state to its national range. In 2025 data, {sampleStates[0].state.name} was the most expensive state at {sampleStates[0].state.rpp.toFixed(1)} (US = 100), while {sampleStates[sampleStates.length - 1].state.name} was the least expensive at {sampleStates[sampleStates.length - 1].state.rpp.toFixed(1)}.
+      </p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>{style.name}, medium mid-back with standard synthetic hair included. State ranges apply the state price level and round to $5.</caption>
+          <thead>
+            <tr>
+              <th scope="col">State</th>
+              <th scope="col">Price level</th>
+              <th scope="col">{style.name} range</th>
+              <th scope="col"><span class="sr-only">State price page</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {sampleStates.map(({ state, low, high }) => (
+              <tr>
+                <th scope="row">{state.name}</th>
+                <td class="mono-cell">{state.rpp.toFixed(1)}</td>
+                <td class="mono-cell">{money(low)}–{money(high)}</td>
+                <td><a class="row-link" href={`/braid-cost/${state.slug}/`}>All styles <span aria-hidden="true">→</span></a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        Statewide averages hide metro differences. City price levels can be higher or lower than the state figure — use this table as context, then check two or three real quotes. Source: <a href="/methodology/#states">BraidLedger methodology</a> and BEA RPP 2025 (released December 2026).
+      </p>
+
+      <h2 id="faq">Frequently asked questions</h2>
+      <FaqList faqs={faqs} />
+
+      <div class="sources-box" id="sources">
+        <h2>Sources &amp; notes</h2>
+        <ul>
+          <li>
+            <strong>Price benchmark:</strong> {sourceIsExternal ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a> : <a href={source.url}>{source.name}</a>} — {source.note} Accessed December 2026.
+          </li>
+          <li>
+            <strong>State adjustments:</strong> U.S. Bureau of Economic Analysis, Regional Price Parities by State (2025 data, released December 10, 2026), US = 100. BraidLedger multiplies the national range by RPP ÷ 100 and rounds to $5. <a href="/methodology/#states">How state estimates work</a>.
+          </li>
+          <li>
+            <strong>Modeled inputs:</strong> Chair time {formatNumber(chairHours, 1)} hours for medium mid-back; {packs} packs of hair; pack cost {money2(style.packCost)}. Size and length factors are documented in the <a href="/methodology/#model">methodology</a>.
+          </li>
+          <li>
+            <strong>Default braider quote:</strong> {money(defaultQuote.suggested)} using the pricing calculator’s default settings: {money(defaultQuote.inputs.hourlyTarget)}/hour target, {money(defaultQuote.inputs.overheadMonthly)} monthly overhead over {defaultQuote.inputs.billableHours} billable hours, {formatPct(defaultQuote.inputs.feePct)} card fee and {formatPct(defaultQuote.inputs.marginPct)} profit buffer.
+          </li>
+        </ul>
+      </div>
+    </article>
+
+    <aside class="style-aside">
+      <div class="aside-card">
+        <span class="aside-card__label">Price this set</span>
+        <h3>Run your own numbers</h3>
+        <p>The pricing calculator opens with {styleLower} selected. Add your hours, rent and target pay to get a quote in under a minute.</p>
+        <a class="btn btn--primary btn--sm" href={`/braid-pricing-calculator/?style=${style.slug}`}>Open pricing calculator</a>
+      </div>
+      <nav class="aside-nav" aria-label="On this page">
+        <span class="aside-nav__label">On this page</span>
+        <ul>
+          {toc.map((item) => <li><a href={`#${item.id}`}>{item.label}</a></li>)}
+        </ul>
+      </nav>
+      <AdSlot placement="sidebar" />
+    </aside>
+  </div>
+
+  <!-- Related -->
+  <section class="section section--paper section--tight">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__main">
+          <p class="eyebrow">Similar styles</p>
+          <h2 class="section-title">Compare with <em>related styles.</em></h2>
+        </div>
+        <div class="section-head__note">
+          <p>Same benchmark basis — medium, mid-back, standard synthetic hair included — so the ranges are directly comparable.</p>
+        </div>
+      </div>
+      <div class="style-grid">
+        {relatedStyles.map((s: any) => <StyleCard style={s} />)}
+      </div>
+
+      <div class="section-head" style="margin-top: clamp(40px, 5vw, 64px);">
+        <div class="section-head__main">
+          <p class="eyebrow">Go deeper</p>
+          <h2 class="section-title">Guides for pricing and <em>booking.</em></h2>
+        </div>
+        <div class="section-head__note">
+          <p><a href="/guides/">All guides</a></p>
+        </div>
+      </div>
+      <div class="guide-grid">
+        {relatedGuides.map((g: any) => <GuideCard guide={g} />)}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Free · no sign-up · 20 styles · 50 states"
+    title="Turn this range into your <em>quote.</em>"
+    text="Whether you are setting prices or checking one, the calculators start from the same transparent data you just read."
+    href={`/braid-cost-calculator/?style=${style.slug}`}
+    label="Estimate as a client"
+    secondaryHref={`/braid-pricing-calculator/?style=${style.slug}`}
+    secondaryLabel="Price as a braider"
+  />
+</BaseLayout>

@@ -1,0 +1,180 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHead from '../components/SectionHead.astro';
+import FaqList from '../components/FaqList.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { styles, states, guides } from '../lib/data.mjs';
+import { CONTACT_EMAIL } from '../lib/site.mjs';
+import { breadcrumbSchema, faqSchema } from '../lib/seo.mjs';
+
+const path = '/advertise/';
+const title = 'Advertise & Sponsor BraidLedger — Reach Braiders and Clients';
+const description =
+  'Sponsor or advertise on BraidLedger: clearly labelled placements beside free braid pricing and cost calculators, style price pages, state pages and business guides.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Advertise', href: path },
+];
+
+const placements = [
+  {
+    no: 'Placement 01',
+    name: 'Top banner',
+    page: 'Below the fold on calculator, style, state and guide pages',
+    note: 'Reserved horizontal unit, shown only on pages with substantial tool content below it. Never placed above the calculator result.',
+    tone: 'paper',
+  },
+  {
+    no: 'Placement 02',
+    name: 'In-article unit',
+    page: 'Mid-page on guides, calculators and state pages',
+    note: 'Sits between major sections after the first real answer. Responsive format sized to the content column.',
+    tone: 'paper',
+  },
+  {
+    no: 'Placement 03',
+    name: 'Sidebar rail',
+    page: 'Style pages, state pages and guides (desktop)',
+    note: 'A single rail position beside the article column. Hidden from the mobile reading flow so the page stays fast on phones.',
+    tone: 'paper',
+  },
+  {
+    no: 'Placement 04',
+    name: 'Direct sponsorship',
+    page: 'Site-wide or per-section credit, one sponsor at a time',
+    note: 'A clearly labelled “Supported by” line on a section you choose, plus one sponsored editorial brief if it fits the audience. No tracking pixels, no data sharing.',
+    tone: 'dark',
+  },
+];
+
+const faqs = [
+  {
+    q: 'What audience does BraidLedger reach?',
+    a: 'BraidLedger serves two related US audiences: independent hair braiders researching prices, costs, deposits and taxes, and clients checking what braids cost in their state before booking. Up-to-date traffic and engagement figures are shared directly in a media kit on request.',
+  },
+  {
+    q: 'Where do ads appear on BraidLedger?',
+    a: 'Ads appear in clearly labelled slots: a top banner, an in-article unit and a desktop sidebar rail. They are kept out of calculator results and never placed before the answer a visitor came for. Ad density is capped so pages stay readable and fast.',
+  },
+  {
+    q: 'Do sponsors affect prices, rankings or calculator results?',
+    a: 'No. Price ranges, published/modeled labels, state adjustments and calculator outputs are independent of advertising. Sponsorships are labelled as sponsorships and are not presented as endorsements or as evidence for any figure.',
+  },
+  {
+    q: 'How are ads served and how is data handled?',
+    a: 'Display ads are served through Google AdSense once configured. Marketing cookies and personalization load only after a visitor opts in on the consent banner; before consent, ads are requested in a non-personalized mode or not loaded. BraidLedger itself does not collect visitor data through the calculators and does not sell data. See the privacy policy for details.',
+  },
+  {
+    q: 'How do I ask about sponsorship?',
+    a: `Email ${CONTACT_EMAIL} with “advertise” in the subject line. Include your brand, what you sell, the audience you want to reach and your preferred placement or budget. If you need a media kit or a specific rate, say so and we will reply with current information.`,
+  },
+];
+
+const schemas = [breadcrumbSchema(crumbs), faqSchema(faqs)];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/advertise.png" imageAlt="Advertise on BraidLedger" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Advertise &amp; sponsor · US audience"
+      title="Reach people who <em>book and charge</em> for braids."
+      lede="BraidLedger pairs free calculators with honest price data for braiders and clients across the US. If your product helps them — hair care, protective-style brands, beauty schools, insurance, booking software, payments or education — sponsor the page where they are already doing the math."
+      meta={['Clearly labelled placements', 'Display ads or direct sponsorship', 'Consent-aware · no data sold']}
+    />
+  </div>
+
+  <section class="section section--tight section--flush-top">
+    <div class="container">
+      <div class="info-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+        {placements.map((p) => (
+          <article class:list={['info-card', { 'tool-card--dark': p.tone === 'dark' }]} style={p.tone === 'dark' ? 'background: var(--ink); color: #cdbca9; border-color: var(--ink); box-shadow: 5px 5px 0 var(--terra);' : ''}>
+            <span class="info-card__no" style={p.tone === 'dark' ? 'color: var(--gold);' : ''}>{p.no}</span>
+            <h3 style={p.tone === 'dark' ? 'color: var(--paper);' : ''}>{p.name}</h3>
+            <p style={p.tone === 'dark' ? 'color: #d8c9b8;' : ''}>{p.page}</p>
+            <p class="info-card__aside" style="margin-top: 16px;">{p.note}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="Why BraidLedger"
+        title="High-intent pages, <em>not filler traffic.</em>"
+        note="People arrive here mid-decision — pricing a set, checking a quote, budgeting hair or working out what they actually take home. Those are the moments where relevant products earn attention."
+      />
+      <div class="fact-strip">
+        <div class="fact">
+          <span>Calculators</span>
+          <strong>3 free tools</strong>
+          <small>Pricing, cost estimate and take-home / break-even</small>
+        </div>
+        <div class="fact">
+          <span>Reference pages</span>
+          <strong>{styles.length} styles · {states.length} states</strong>
+          <small>Each with an answer, a range and cited sources</small>
+        </div>
+        <div class="fact">
+          <span>Guides</span>
+          <strong>{guides.length} in-depth</strong>
+          <small>Pricing, cost, hair packs, rent, deposits, raising prices and taxes</small>
+        </div>
+        <div class="fact">
+          <span>Audience</span>
+          <strong>US · Tier 1</strong>
+          <small>Braiders and clients, mobile-first readership</small>
+        </div>
+      </div>
+
+      <div class="prose-split">
+        <div>
+          <h3>What makes a good fit</h3>
+          <p>
+            Products braiders use weekly (hair and hair care, salon insurance, booking and payment tools, chairs and supplies, business education) and products clients consider before an appointment (prep and aftercare, hair extensions, protective-style accessories). No gambling, no get-rich-quick offers, no competing price directories.
+          </p>
+          <h3>Editorial independence</h3>
+          <p>
+            Sponsors do not see copy before publication and cannot change a price range, source label, calculator output or guide recommendation. Every paid placement is labelled. We would rather turn down a placement than blur that line.
+          </p>
+        </div>
+        <aside class="callout callout--warn">
+          <p class="callout__title">Get in touch</p>
+          <p class="callout__text">
+            Email <a href={`mailto:${CONTACT_EMAIL}?subject=Advertise%20on%20BraidLedger`}>{CONTACT_EMAIL}</a> with “advertise” in the subject line. Tell us what you sell, who you want to reach and which placement interests you. We will reply with current availability and a media kit.
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <p class="eyebrow">Advertiser questions</p>
+          <h2 class="section-title">The short <em>version.</em></h2>
+          <p class="faq-layout__note">
+            Read the <a href="/privacy/">privacy policy</a> for how consent and advertising cookies work, or the <a href="/about/">about page</a> for how BraidLedger is funded and edited.
+          </p>
+        </div>
+        <FaqList faqs={faqs} />
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Ready to sponsor?"
+    title="Tell us what you want to <em>reach.</em>"
+    text="Placements are limited to keep pages fast and readable. Email for availability, rates and a media kit."
+    href={`mailto:${CONTACT_EMAIL}?subject=Advertise%20on%20BraidLedger`}
+    label="Email about advertising"
+    secondaryHref="/methodology/"
+    secondaryLabel="Read the methodology"
+  />
+</BaseLayout>

@@ -1,0 +1,272 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageHero from '../../components/PageHero.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import FaqList from '../../components/FaqList.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import {
+  styles,
+  states,
+  statesMeta,
+  styleBySlug,
+  regionForState,
+  stateTiers,
+} from '../../lib/data.mjs';
+import { getMarketRange, computeClientEstimate, formatMoney } from '../../lib/calc.mjs';
+import { breadcrumbSchema, itemListSchema, faqSchema } from '../../lib/seo.mjs';
+
+const path = '/braid-cost/';
+const title = 'Braid Costs by State (2026): All 50 States + DC Price Guide';
+const description =
+  'How much braids cost in every US state in 2026. Compare medium knotless braid ranges, state price levels from the BEA, and all 20 styles for all 50 states + DC.';
+
+const knotless = styleBySlug('knotless-braids');
+const cornrows = styleBySlug('cornrows');
+const box = styleBySlug('box-braids');
+const est = computeClientEstimate(knotless, 'medium', 'midback');
+
+const ranked = [...states].sort((a: any, b: any) => b.rpp - a.rpp);
+const rangeFor = (rpp: number) => getMarketRange(knotless, 'medium', 'midback', { rpp, hairIncluded: true });
+const top = ranked.slice(0, 6);
+const bottom = [...ranked].slice(-6).reverse();
+const barWidth = (rpp: number) => Math.max(6, Math.min(100, ((rpp - 80) / 35) * 100));
+const tiers = stateTiers();
+const tierCards = [
+  { key: 'high', label: 'Higher price levels', range: 'RPP 104+', items: tiers.high, note: 'Above-average state costs; braid ranges sit above the US benchmark.' },
+  { key: 'mid', label: 'Middle of the pack', range: 'RPP 96–104', items: tiers.mid, note: 'Close to the US average; national ranges are a fair starting point.' },
+  { key: 'low', label: 'Lower price levels', range: 'RPP 96 or below', items: tiers.low, note: 'Below-average state costs; braid ranges sit below the US benchmark.' },
+];
+
+const regions = ['Northeast', 'Midwest', 'South', 'West'];
+const regionGroups = regions.map((name) => ({
+  name,
+  items: ranked.filter((s: any) => regionForState(s) === name),
+}));
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Braid costs by state', href: path },
+];
+
+const faqs = [
+  {
+    q: 'Which state has the most expensive braids?',
+    a: `In 2026, California has the highest state price level in the US at ${ranked[0].rpp.toFixed(1)} (US = 100), followed by New Jersey and Hawaii. Medium mid-back knotless braids in California typically run ${formatMoney(rangeFor(ranked[0].rpp).low)}–${formatMoney(rangeFor(ranked[0].rpp).high)} with standard synthetic hair included, versus ${formatMoney(est.low)}–${formatMoney(est.high)} for the US average.`,
+  },
+  {
+    q: 'Which state has the cheapest braids?',
+    a: `Arkansas has the lowest state price level at ${ranked[ranked.length - 1].rpp.toFixed(1)}, followed by Oklahoma and West Virginia. Medium mid-back knotless braids in Arkansas typically run ${formatMoney(rangeFor(ranked[ranked.length - 1].rpp).low)}–${formatMoney(rangeFor(ranked[ranked.length - 1].rpp).high)} with hair included, about 14% below the US average range of ${formatMoney(est.low)}–${formatMoney(est.high)}.`,
+  },
+  {
+    q: 'How does BraidLedger adjust braid prices by state?',
+    a: 'We take the US benchmark range for each style, size and length, multiply it by the state’s Regional Price Parity divided by 100, and round each end to the nearest $5. The Bureau of Economic Analysis publishes RPPs as part of its state economic accounts; the 2025 figures were released on December 10, 2026. Statewide price levels are an average — a major metro can sit noticeably above or below its state figure.',
+  },
+  {
+    q: 'Do these state ranges include hair?',
+    a: 'Yes. Every range on the state pages assumes a medium, mid-back appointment with standard synthetic hair included — the same basis as our national benchmarks. Each state page also shows the service-only range if you bring your own hair, and the hair-pack estimate so you can budget separately.',
+  },
+  {
+    q: 'Are braids cheaper in the South?',
+    a: 'On average, yes — but not every southern state. Texas (96.7), Georgia (95.4), Tennessee, North Carolina and Arkansas all sit below the US average price level, while Florida (102.1), Maryland, Virginia and Washington, DC sit above it. Use the state table or the cost calculator for the specific state and style you have in mind.',
+  },
+];
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  itemListSchema({
+    name: 'Braid costs by state',
+    items: ranked.map((s: any) => ({ name: `Braid costs in ${s.name}`, href: `/braid-cost/${s.slug}/` })),
+  }),
+  faqSchema(faqs),
+];
+---
+
+
+<BaseLayout title={title} description={description} path={path} image="/og/states.png" imageAlt="Braid costs by state — 2026" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="State price guide · BEA 2025 data"
+      title="Braid costs by state, <em>all 50 + DC.</em>"
+      lede={`The same medium mid-back knotless braids typically cost ${formatMoney(est.low)}–${formatMoney(est.high)} across the US — but ${formatMoney(rangeFor(ranked[0].rpp).low)}–${formatMoney(rangeFor(ranked[0].rpp).high)} in ${ranked[0].name} and ${formatMoney(rangeFor(ranked[ranked.length - 1].rpp).low)}–${formatMoney(rangeFor(ranked[ranked.length - 1].rpp).high)} in ${ranked[ranked.length - 1].name}. Pick a state for all 20 styles, chair time and hair packs.`}
+      meta={[`${states.length} state pages`, `BEA RPP ${statesMeta.year} · released Dec 2026`, 'Hair included & service-only ranges']}
+    >
+      <div class="chip-row">
+        {regions.map((r) => <a class="chip" href={`#region-${r.toLowerCase()}`}>{r} <span aria-hidden="true">↓</span></a>)}
+        <a class="chip" href="#all-states">Ranked table</a>
+      </div>
+    </PageHero>
+  </div>
+
+  <!-- Highest / lowest -->
+  <section class="section section--dark section--tight">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__main">
+          <p class="eyebrow">The spread · medium knotless, hair included</p>
+          <h2 class="section-title">Same braids, a <em>two-hundred-dollar</em> range.</h2>
+        </div>
+        <div class="section-head__note">
+          <p>
+            A state’s price level measures what rent, groceries, services and wages cost there compared with the national average (US = 100). We apply it to our national benchmark, then round to $5. The gap between the priciest and cheapest state is about {Math.round(rangeFor(ranked[0].rpp).high - rangeFor(ranked[ranked.length - 1].rpp).low)}–{Math.round(rangeFor(ranked[0].rpp).high / rangeFor(ranked[ranked.length - 1].rpp).low * 100 - 100)}% on the top end of the range.
+          </p>
+        </div>
+      </div>
+
+      <div class="state-cols">
+        <div class="state-col state-col--high">
+          <div class="state-col__head state-col__head--high"><i aria-hidden="true"></i> Highest price levels <span>Medium knotless</span></div>
+          {top.map((s: any) => {
+            const r = rangeFor(s.rpp);
+            return (
+              <div class="state-item">
+                <a href={`/braid-cost/${s.slug}/`}>{s.name}</a>
+                <span class="state-track" aria-hidden="true"><span class="state-fill" style={`width:${barWidth(s.rpp).toFixed(1)}%`}></span></span>
+                <span class="state-val">{s.rpp.toFixed(1)} · {formatMoney(r.low)}–{formatMoney(r.high)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div class="state-col state-col--low">
+          <div class="state-col__head state-col__head--low"><i aria-hidden="true"></i> Lowest price levels <span>Medium knotless</span></div>
+          {bottom.map((s: any) => {
+            const r = rangeFor(s.rpp);
+            return (
+              <div class="state-item">
+                <a href={`/braid-cost/${s.slug}/`}>{s.name}</a>
+                <span class="state-track" aria-hidden="true"><span class="state-fill" style={`width:${barWidth(s.rpp).toFixed(1)}%`}></span></span>
+                <span class="state-val">{s.rpp.toFixed(1)} · {formatMoney(r.low)}–{formatMoney(r.high)}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="state-band__foot">
+        <p>US average = 100. Source: U.S. Bureau of Economic Analysis, Regional Price Parities by State (2025 data, released December 10, 2026). Statewide figures; metros can differ.</p>
+        <a class="link-arrow link-arrow--light" href="/methodology/#states">How the state adjustment works <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tier overview -->
+  <section class="section section--paper section--tight">
+    <div class="container">
+      <SectionHead
+        eyebrow="Three price tiers"
+        title="Where does your state <em>sit?</em>"
+        note="States fall into three rough groups. Find yours, then open its page for every style, size and length."
+      />
+      <div class="info-grid">
+        {tierCards.map((tier, i) => (
+          <article class="info-card">
+            <span class="info-card__no">Tier {String(i + 1).padStart(2, '0')} · {tier.range}</span>
+            <h3>{tier.label}</h3>
+            <p>{tier.note}</p>
+            <p class="info-card__aside" style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line-strong); display: flex; flex-wrap: wrap; gap: 6px;">
+              {tier.items.map((s: any) => (
+                <a href={`/braid-cost/${s.slug}/`} style="text-decoration: underline; text-underline-offset: 2px;">{s.name}</a>
+              ))}
+            </p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- All states ranked -->
+  <section class="section" id="all-states">
+    <div class="container">
+      <SectionHead
+        eyebrow="Every state, ranked"
+        title="All 51 state price levels, <em>side by side.</em>"
+        note={`Medium, mid-back knotless braids with standard synthetic hair included. ${cornrows.name} run ${formatMoney(getMarketRange(cornrows, 'medium', 'midback', { hairIncluded: true }).low)}–${formatMoney(getMarketRange(cornrows, 'medium', 'midback', { hairIncluded: true }).high)} nationally, and ${box.name} ${formatMoney(getMarketRange(box, 'medium', 'midback', { hairIncluded: true }).low)}–${formatMoney(getMarketRange(box, 'medium', 'midback', { hairIncluded: true }).high)}; each state page has all ${styles.length} styles.`}
+      />
+      <div class="table-scroll">
+        <table class="data-table state-sample-table">
+          <caption>Ranked by state price level (Regional Price Parity, US = 100). {statesMeta.year} data. Statewide averages.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">State</th>
+              <th scope="col">Price level</th>
+              <th scope="col">vs. US avg</th>
+              <th scope="col">Medium knotless · hair incl.</th>
+              <th scope="col"><span class="sr-only">State page</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {ranked.map((s: any) => {
+              const r = rangeFor(s.rpp);
+              return (
+                <tr>
+                  <td class="mono-cell">{String(s.rank).padStart(2, '0')}</td>
+                  <th scope="row"><a href={`/braid-cost/${s.slug}/`}>{s.name}</a></th>
+                  <td class="mono-cell">{s.rpp.toFixed(1)}</td>
+                  <td>{s.diffPct > 0 ? '+' : ''}{s.diffPct.toFixed(1)}%</td>
+                  <td class="mono-cell">{formatMoney(r.low)}–{formatMoney(r.high)}</td>
+                  <td><a class="row-link" href={`/braid-cost/${s.slug}/`}>View <span aria-hidden="true">→</span></a></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Statewide price levels hide metro differences: a braider in New York City or San Francisco can charge well above their state’s range, while a rural braider may sit below it. Use these ranges as context for two or three local quotes.</p>
+    </div>
+  </section>
+
+  <AdSlot placement="top" class="container" />
+
+  <!-- Browse by region -->
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="Browse by region"
+        title="Find your state <em>faster.</em>"
+        note="Regions follow the US Census definitions. Click through for the full price page."
+      />
+      <div class="info-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+        {regionGroups.map((group) => (
+          <article class="info-card" id={`region-${group.name.toLowerCase()}`}>
+            <span class="info-card__no">{group.name} · {group.items.length} states</span>
+            <h3>{group.name}</h3>
+            <div class="chip-row">
+              {group.items.map((s: any) => (
+                <a class="chip" href={`/braid-cost/${s.slug}/`}>{s.name} <span style="font-family: var(--font-mono); font-weight: 400; color: var(--muted);">{s.rpp.toFixed(1)}</span></a>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <p class="eyebrow">State pricing questions</p>
+          <h2 class="section-title">Where braids cost the <em>most — and least.</em></h2>
+          <p class="faq-layout__note">
+            Not sure what moves a price inside a state? The <a href="/guides/how-much-do-braids-cost/">2026 cost guide</a> breaks down size, length and hair, and the <a href="/braid-cost-calculator/">cost calculator</a> applies your state to any style.
+          </p>
+        </div>
+        <FaqList faqs={faqs} />
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Free · no sign-up · all 50 states + DC"
+    title="Pick your state. See your <em>range.</em>"
+    text="The cost calculator applies your state’s price level to the exact style, size and length you want — with hair included or service-only."
+    href="/braid-cost-calculator/"
+    label="Open the cost calculator"
+    secondaryHref="/braid-pricing-calculator/"
+    secondaryLabel="I'm a braider"
+  />
+</BaseLayout>

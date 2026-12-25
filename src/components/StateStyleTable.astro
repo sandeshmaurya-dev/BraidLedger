@@ -1,0 +1,62 @@
+---
+import { styles, groups } from '../lib/data.mjs';
+import { getMarketRange, formatMoney } from '../lib/calc.mjs';
+
+const { state, caption = '', class: className = '' } = Astro.props as {
+  state: any;
+  caption?: string;
+  class?: string;
+};
+
+const grouped = groups.map((g) => ({ ...g, items: styles.filter((s) => s.group === g.id) }));
+const rows = (list: any[]) =>
+  list.map((s) => {
+    const local = getMarketRange(s, 'medium', 'midback', { rpp: state.rpp, hairIncluded: true });
+    const national = getMarketRange(s, 'medium', 'midback', { hairIncluded: true });
+    return { style: s, local, national };
+  });
+const groupsWithRows = grouped.map((g) => ({ ...g, rows: rows(g.items) }));
+---
+
+<div class:list={['table-scroll', 'price-table-wrap', className]}>
+  <table class="price-table price-table--state">
+    {caption && <caption>{caption}</caption>}
+    <thead>
+      <tr>
+        <th scope="col">Style</th>
+        <th scope="col" class="num">{state.abbr} range · hair incl.</th>
+        <th scope="col" class="num">US range · hair incl.</th>
+        <th scope="col">Basis</th>
+      </tr>
+    </thead>
+    {groupsWithRows.map((group) => (
+      <tbody>
+        <tr class="group-row">
+          <th colspan={4} scope="colgroup">
+            <span class="group-row__name">{group.label}</span>
+            <span class="group-row__count">{group.items.length} styles</span>
+          </th>
+        </tr>
+        {group.rows.map(({ style, local, national }) => (
+          <tr>
+            <th scope="row" data-label="Style">
+              <a class="price-table__style" href={`/braid-styles/${style.slug}/`}>{style.name}</a>
+            </th>
+            <td class="num price-table__range" data-label={`${state.abbr} range · hair included`}>
+              {formatMoney(local.low)}–{formatMoney(local.high)}
+            </td>
+            <td class="num" data-label="US range · hair included">
+              {formatMoney(national.low)}–{formatMoney(national.high)}
+            </td>
+            <td data-label="Data basis">
+              <span class:list={['basis', `basis--${style.benchmark.basis}`]}>
+                <i aria-hidden="true"></i>
+                {style.benchmark.basis === 'published' ? 'Published' : 'Modeled'}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    ))}
+  </table>
+</div>

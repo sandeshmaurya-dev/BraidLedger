@@ -1,0 +1,77 @@
+---
+import {
+  getSizeOptions,
+  LENGTH_OPTIONS,
+  getMarketRange,
+  computeProQuote,
+  computeHours,
+  computePacks,
+  formatMoney,
+} from '../lib/calc.mjs';
+
+const {
+  style,
+  mode = 'market',
+  caption = '',
+  rpp = null,
+  inputs = null,
+  note = '',
+  class: className = '',
+} = Astro.props as {
+  style: any;
+  mode?: 'market' | 'quote' | 'hours' | 'packs';
+  caption?: string;
+  rpp?: number | null;
+  inputs?: Record<string, any> | null;
+  note?: string;
+  class?: string;
+};
+
+const sizes = getSizeOptions(style);
+
+function cell(sizeId: string, lengthId: string) {
+  if (mode === 'market') {
+    const r = getMarketRange(style, sizeId, lengthId, { rpp, hairIncluded: true });
+    return `${formatMoney(r.low)}–${formatMoney(r.high)}`;
+  }
+  if (mode === 'quote') {
+    const q = computeProQuote(style, sizeId, lengthId, { rpp, inputs: { ...(inputs || {}), hairIncluded: true } });
+    return formatMoney(q.suggested);
+  }
+  if (mode === 'hours') return `${computeHours(style, sizeId, lengthId).toFixed(1)} hrs`;
+  return String(computePacks(style, sizeId, lengthId));
+}
+
+const defaultNotes: Record<string, string> = {
+  market: 'Typical US market range, standard synthetic hair included, rounded to $5. Planning estimate, not a quote.',
+  quote: 'Suggested quotes with standard synthetic hair included and BraidLedger default settings: $40/hour target, $900 monthly overhead over 80 billable hours, $6 supplies, 2.9% card fee, 10% profit buffer.',
+  hours: 'Estimated chair hours for one appointment, including prep and finishing. Adjust for your own speed.',
+  packs: 'Estimated packs of standard synthetic hair for one appointment, rounded up. Curly pieces and bundles are counted separately.',
+};
+const noteText = note || defaultNotes[mode];
+---
+
+<div class:list={['table-scroll', 'matrix-wrap', className]}>
+  <table class="matrix-table">
+    {caption && <caption>{caption}</caption>}
+    <thead>
+      <tr>
+        <th scope="col">Size</th>
+        {LENGTH_OPTIONS.map((l) => (
+          <th scope="col" class:list={['num', { 'is-ref': l.id === 'midback' }]}>{l.label}</th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {sizes.map((s: any) => (
+        <tr class:list={{ 'is-ref-row': s.id === 'medium' }}>
+          <th scope="row">{s.label}</th>
+          {LENGTH_OPTIONS.map((l) => (
+            <td class:list={['num', { 'is-ref': l.id === 'midback' }]}>{cell(s.id, l.id)}</td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+{noteText && <p class="table-note">{noteText}</p>}

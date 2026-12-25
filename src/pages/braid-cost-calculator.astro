@@ -1,0 +1,306 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHead from '../components/SectionHead.astro';
+import CostCalculator from '../components/CostCalculator.astro';
+import StyleMatrix from '../components/StyleMatrix.astro';
+import FaqList from '../components/FaqList.astro';
+import GuideCard from '../components/GuideCard.astro';
+import CtaBand from '../components/CtaBand.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { styleBySlug, stateBySlug, guideBySlug, styles } from '../lib/data.mjs';
+import { getMarketRange, computeClientEstimate, formatMoney } from '../lib/calc.mjs';
+import { breadcrumbSchema, faqSchema, webAppSchema, articleSchema } from '../lib/seo.mjs';
+
+const path = '/braid-cost-calculator/';
+const title = 'Braid Cost Calculator — How Much Do Braids Cost in 2026?';
+const description =
+  'Estimate what braids will cost in 2026. Pick a style, size, length and state to see the typical price range with and without hair, chair time, and how many packs of hair you need.';
+
+const knotless = styleBySlug('knotless-braids');
+const est = computeClientEstimate(knotless, 'medium', 'midback');
+const range = (size: string, length: string) => getMarketRange(knotless, size, length, { hairIncluded: true });
+const rLargeShoulder = range('large', 'shoulder');
+const rLargeMid = range('large', 'midback');
+const rSmallMid = range('small', 'midback');
+const rSmallWaist = range('small', 'waist');
+const rMedHip = range('medium', 'hip');
+const rExcl = getMarketRange(knotless, 'medium', 'midback', { hairIncluded: false });
+
+const sampleStates = ['california', 'new-york', 'florida', 'texas', 'georgia', 'arkansas'].map((slug) => {
+  const s = stateBySlug(slug);
+  const r = getMarketRange(knotless, 'medium', 'midback', { rpp: s.rpp, hairIncluded: true });
+  return { state: s, low: r.low, high: r.high };
+});
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Braid cost calculator', href: path },
+];
+
+const faqs = [
+  {
+    q: 'How much do braids cost in 2026?',
+    a: `For a medium, mid-back appointment with standard synthetic hair included, typical US salon-menu prices are about ${formatMoney(est.low)}–${formatMoney(est.high)} for knotless braids, $160–$250 for box braids, $240–$350 for boho braids and $60–$150 for simple cornrows. Small, long or detailed styles cost more, and state price levels move the range by roughly 10–15% either way.`,
+  },
+  {
+    q: 'Are braids cheaper if I bring my own hair?',
+    a: `Service-only quotes are lower because you supply the hair. For medium mid-back knotless braids, the typical service-only range is about ${formatMoney(rExcl.low)}–${formatMoney(rExcl.high)}, and you would buy roughly ${est.packs} packs of pre-stretched synthetic hair at about $4–$8 each. Compare the all-in totals: a service-only quote plus hair often lands close to a hair-included quote.`,
+  },
+  {
+    q: 'How many packs of hair do braids need?',
+    a: 'Medium mid-back knotless or box braids usually need about 6 packs of pre-stretched synthetic hair. Large short sets may need 4, while small waist-length sets can take 8–10. Hair is sold in packs that vary by brand and length, so always ask your braider for the exact pack count, length and color before you shop.',
+  },
+  {
+    q: 'How long does a braid appointment take?',
+    a: `Chair time depends mostly on size and length. Medium mid-back knotless braids usually take about ${est.hours} hours, with a realistic range of ${est.timeLow}–${est.timeHigh} hours. Large shoulder-length sets can finish in about 3.5 hours, while small waist-length sets can run around 10 hours or more.`,
+  },
+  {
+    q: 'Should I tip my braider, and how much?',
+    a: 'Tipping is optional but customary for good service in the US, much like a salon appointment. Many clients tip 15–20% on the service portion, or a flat $10–$20 for longer appointments. Ask whether a card fee is already included in the price before you decide.',
+  },
+  {
+    q: 'Why do braiders ask for a deposit?',
+    a: 'A deposit reserves chair time that can be six to ten hours long. A 20% deposit on a $250 appointment is $50 — enough to discourage no-shows without being punitive. Ask for the deposit, cancellation and late-arrival terms in writing before you pay, and use a payment method that gives you a receipt.',
+  },
+];
+
+const relatedGuides = [
+  guideBySlug('how-much-do-braids-cost'),
+  guideBySlug('braiding-hair-packs-guide'),
+  guideBySlug('how-much-to-charge-for-knotless-braids'),
+].filter(Boolean);
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  webAppSchema({ name: 'Braid cost calculator', description, path }),
+  faqSchema(faqs),
+  articleSchema({
+    title: 'Braid cost calculator: what braids cost in 2026',
+    description,
+    path,
+    image: '/og/cost-calculator.png',
+    datePublished: '2026-12-23',
+    dateModified: '2026-12-23',
+    section: 'Tools',
+    about: 'Braid prices',
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/cost-calculator.png" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="For clients · 2026 price guide"
+      title="Braid cost calculator: what your appointment should <em>cost.</em>"
+      lede={`In 2026, medium mid-back knotless braids typically cost ${formatMoney(est.low)}–${formatMoney(est.high)} with standard synthetic hair included. Pick your style, size, length and state to see a realistic range, chair time and hair budget — before you book.`}
+      meta={['Free · no sign-up', 'Your inputs are never saved', '20 styles · all 50 states + DC']}
+      class="page-hero--compact"
+    />
+  </div>
+
+  <section class="section section--tight section--flush-top">
+    <div class="container">
+      <CostCalculator />
+    </div>
+  </section>
+
+  <AdSlot placement="top" class="container" />
+
+  <!-- What moves the price -->
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="What moves the price"
+        title="Size, length and hair — in that <em>order.</em>"
+        note="The style name gets the attention, but it explains less of the price than you might think. Here is how much each factor moves a knotless braid appointment, using the same engine as the calculator."
+      />
+      <div class="info-grid">
+        <article class="info-card">
+          <span class="info-card__no">01 · Size</span>
+          <h3>More parts, more hours</h3>
+          <p>
+            A large shoulder-length set is about a {rLargeShoulder.packs}-pack, 3½-hour appointment with a typical range of {formatMoney(rLargeShoulder.low)}–{formatMoney(rLargeShoulder.high)}. A small mid-back set is closer to {rSmallMid.packs} packs and 8½ hours, at {formatMoney(rSmallMid.low)}–{formatMoney(rSmallMid.high)}.
+          </p>
+          <p class="info-card__aside">Small + waist-length knotless: {formatMoney(rSmallWaist.low)}–{formatMoney(rSmallWaist.high)}, about {rSmallWaist.packs} packs.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__no">02 · Length</span>
+          <h3>Longer braids cost time and hair</h3>
+          <p>
+            Medium hip-length knotless braids land around {formatMoney(rMedHip.low)}–{formatMoney(rMedHip.high)}, about {rMedHip.packs} packs of hair, compared with {formatMoney(rLargeMid.low)}–{formatMoney(rLargeMid.high)} for a large mid-back set. Longer braids also take longer to install, seal and trim.
+          </p>
+          <p class="info-card__aside">Our benchmarks normalize everything to medium, mid-back, hair included — then scale from there.</p>
+        </article>
+        <article class="info-card">
+          <span class="info-card__no">03 · Hair policy</span>
+          <h3>Included or bring your own?</h3>
+          <p>
+            Medium mid-back knotless braids are about {formatMoney(est.low)}–{formatMoney(est.high)} with hair included, or {formatMoney(rExcl.low)}–{formatMoney(rExcl.high)} if you bring your own. You would buy about {est.packs} packs, roughly $24–$48 depending on brand and length.
+          </p>
+          <p class="info-card__aside">Compare all-in totals, not headline prices. The cheaper quote is not always the cheaper appointment.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Knotless matrix -->
+  <section class="section">
+    <div class="container">
+      <div class="split-layout">
+        <div class="split-layout__copy">
+          <p class="eyebrow">Quick reference</p>
+          <h2 class="section-title">Knotless braids by size and <em>length.</em></h2>
+          <p class="lede">
+            The most requested style, mapped across every size and length we cover. These are US-average ranges with standard synthetic hair included; choose your state in the calculator for a local adjustment.
+          </p>
+          <p>
+            Reading the table: rows are braid size, columns are finished length. The highlighted column is mid-back, the benchmark length most salons publish prices for. A range at the top right — small and hip-length — can be more than three times the price of a large shoulder-length set, because it is roughly three times the chair time and hair.
+          </p>
+          <p>
+            <a class="link-arrow" href="/braid-styles/knotless-braids/">
+              Full knotless braids price guide
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </p>
+        </div>
+        <div>
+          <StyleMatrix style={knotless} mode="market" caption="Typical US market range for knotless braids, standard synthetic hair included." />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- By state -->
+  <section class="section section--paper">
+    <div class="container">
+      <SectionHead
+        eyebrow="What your state adds or subtracts"
+        title="The same braids cost more in <em>some states.</em>"
+        note="BraidLedger adjusts national ranges with the US Bureau of Economic Analysis regional price parities (US = 100). California runs about 11% above the national average; Arkansas about 14% below. Pick any state in the calculator, or open its full price page."
+        actionHref="/braid-cost/"
+        actionLabel="All 50 states + DC"
+      />
+      <div class="table-scroll">
+        <table class="data-table state-sample-table">
+          <caption>Medium, mid-back knotless braids with standard synthetic hair included. State ranges apply the state price level and round to $5.</caption>
+          <thead>
+            <tr>
+              <th scope="col">State</th>
+              <th scope="col">Price level (US = 100)</th>
+              <th scope="col">vs. US average</th>
+              <th scope="col">Medium knotless, hair included</th>
+              <th scope="col"><span class="sr-only">State page</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {sampleStates.map(({ state, low, high }) => (
+              <tr>
+                <th scope="row">{state.name}</th>
+                <td class="mono-cell">{state.rpp.toFixed(1)}</td>
+                <td>{state.diffPct > 0 ? '+' : ''}{state.diffPct.toFixed(1)}%</td>
+                <td class="mono-cell">{formatMoney(low)}–{formatMoney(high)}</td>
+                <td><a class="row-link" href={`/braid-cost/${state.slug}/`}>View <span aria-hidden="true">→</span></a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Statewide averages hide city differences. A braider in a major metro can sit well above the state figure; one in a smaller town may sit below it. Use the state range as context for two or three real quotes.</p>
+    </div>
+  </section>
+
+  <!-- Ask before you book -->
+  <section class="section">
+    <div class="container">
+      <div class="ask-layout">
+        <div class="ask-layout__copy">
+          <p class="eyebrow">Before you send a deposit</p>
+          <h2 class="section-title">Six questions that make two quotes <em>comparable.</em></h2>
+          <p class="lede">
+            A quote is only useful if you know what it covers. Ask these before you compare prices, and get the answers in writing — a text message counts.
+          </p>
+          <div class="ask-layout__links">
+            <a class="link-arrow" href="/guides/how-much-do-braids-cost/">
+              Read the full cost guide
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="ask-panel">
+          <ul class="checklist checklist--boxed">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.6 9.2l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Does the price include hair?</strong> If yes, which brand, length and how many packs? If no, ask for the exact pack list.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.6 9.2l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>What size is the quote based on?</strong> “Medium” varies by braider. Share a photo of the parting you want and ask how many braids it means.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.6 9.2l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Is there a take-down or wash charge?</strong> If you are booking back-to-back styles, ask whether removing the old set is included.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.6 9.2l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>How long is the appointment?</strong> A six-hour window is normal for medium knotless braids. Plan your day around it.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.6 9.2l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>What are the deposit and cancellation terms?</strong> Ask how much of the deposit is refundable, how late you can reschedule, and what happens if you arrive late.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.6 9.2l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>What happens if the price changes?</strong> Extra length, density or an add-on like curls should come with a number before the braider starts.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot placement="inArticle" class="container" />
+
+  <!-- FAQ -->
+  <section class="section section--paper" id="faq">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <p class="eyebrow">Cost questions</p>
+          <h2 class="section-title">What clients ask before <em>booking.</em></h2>
+          <p class="faq-layout__note">
+            Looking for the braider’s side? The <a href="/braid-pricing-calculator/">pricing calculator</a> shows what to charge; the <a href="/guides/how-much-do-braids-cost/">2026 cost guide</a> goes deeper on every number here.
+          </p>
+        </div>
+        <FaqList faqs={faqs} />
+      </div>
+    </div>
+  </section>
+
+  <!-- Related guides -->
+  <section class="section">
+    <div class="container">
+      <SectionHead
+        eyebrow="Go deeper"
+        title="Guides that pair with this <em>calculator.</em>"
+        actionHref="/guides/"
+        actionLabel="All guides"
+      />
+      <div class="guide-grid">
+        {relatedGuides.map((g) => <GuideCard guide={g} />)}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Braider checking your prices?"
+    title="Turn your costs into a <em>quote.</em>"
+    text="The pricing calculator starts from the pay you want per chair hour, adds hair, supplies and overhead, then checks your number against the same market ranges clients see."
+    href="/braid-pricing-calculator/"
+    label="Open the pricing calculator"
+    secondaryHref="/braid-styles/"
+    secondaryLabel="Browse styles"
+  />
+</BaseLayout>

@@ -1,0 +1,68 @@
+---
+import Logo from './Logo.astro';
+import BraidStrands from './BraidStrands.astro';
+import {
+  FOOTER_TOOLS,
+  FOOTER_GUIDES,
+  FOOTER_COMPANY,
+  CONTACT_EMAIL,
+  SITE_URL,
+  ADS_ENABLED,
+  ANALYTICS_ENABLED,
+} from '../lib/site.mjs';
+
+const year = 2026;
+const consentConfigured = ADS_ENABLED || ANALYTICS_ENABLED;
+---
+
+<footer class="site-footer">
+  <BraidStrands class="site-footer__braid" width={900} height={180} variant="light" />
+  <div class="container site-footer__top">
+    <div class="site-footer__brand">
+      <Logo variant="light" />
+      <p class="site-footer__tag">Braid pricing, minus the guesswork.</p>
+      <p class="site-footer__blurb">
+        Independent calculators and price benchmarks for braiders and clients. Every figure is labelled published or modeled and linked to its source.
+      </p>
+      <p class="site-footer__meta">
+        <span>Data as of December 2026</span>
+        <span>State price levels: BEA RPP, 2025</span>
+      </p>
+    </div>
+
+    <nav class="site-footer__col" aria-label="Tools">
+      <h2 class="footer-heading">Calculators</h2>
+      <ul>
+        {FOOTER_TOOLS.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+        <li><a href="/braid-pricing-calculator/#take-home">Take-home pay calculator</a></li>
+      </ul>
+    </nav>
+
+    <nav class="site-footer__col" aria-label="Guides">
+      <h2 class="footer-heading">Guides</h2>
+      <ul>
+        {FOOTER_GUIDES.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+      </ul>
+    </nav>
+
+    <nav class="site-footer__col" aria-label="Company">
+      <h2 class="footer-heading">Company</h2>
+      <ul>
+        {FOOTER_COMPANY.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+        <li><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
+        {consentConfigured && <li><button type="button" class="footer-link-btn" data-consent-open>Privacy choices</button></li>}
+      </ul>
+    </nav>
+  </div>
+
+  <div class="container site-footer__bottom">
+    <p>© {year} BraidLedger. Estimates are for planning, not quotes. Nothing here is financial, legal or tax advice.</p>
+    <p class="site-footer__machines">
+      <a href="/rss.xml">RSS</a>
+      <span aria-hidden="true">·</span>
+      <a href="/llms.txt">llms.txt</a>
+      <span aria-hidden="true">·</span>
+      <span>{SITE_URL.replace(/^https?:\/\//, '')}</span>
+    </p>
+  </div>
+</footer>

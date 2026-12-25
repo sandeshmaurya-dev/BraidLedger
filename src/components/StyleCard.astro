@@ -1,0 +1,31 @@
+---
+import { formatMoney } from '../lib/calc.mjs';
+
+const { style } = Astro.props as { style: any };
+const hrs = `${Number.isInteger(style.defaultHours) ? style.defaultHours : style.defaultHours.toFixed(1)} hrs`;
+---
+
+<a class="style-card" href={`/braid-styles/${style.slug}/`}>
+  <div class="style-card__top">
+    <span class="mono style-card__spec">Medium · mid-back · hair incl.</span>
+    <span class:list={['basis', `basis--${style.benchmark.basis}`]}>
+      <i aria-hidden="true"></i>
+      {style.benchmark.basis === 'published' ? 'Published' : 'Modeled'}
+    </span>
+  </div>
+  <h3 class="style-card__name">{style.name}</h3>
+  <p class="style-card__strap">{style.strap}</p>
+  <div class="style-card__foot">
+    <div>
+      <span class="mono style-card__label">Typical range</span>
+      <strong class="style-card__range">{formatMoney(style.benchmark.low)}–{formatMoney(style.benchmark.high)}</strong>
+    </div>
+    <div>
+      <span class="mono style-card__label">Chair time</span>
+      <strong class="style-card__hours">{hrs}</strong>
+    </div>
+    <span class="style-card__arrow" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+  </div>
+</a>

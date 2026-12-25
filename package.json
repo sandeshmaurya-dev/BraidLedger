@@ -1,0 +1,35 @@
+{
+  "name": "braidledger",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BraidLedger — braid pricing calculators, cost guides, and pricing data for braiders and clients.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test tests/calc.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "gen:data": "node scripts/gen-states.mjs && node scripts/gen-styles.mjs",
+    "gen:icons": "node scripts/gen-icons.mjs",
+    "verify": "npm run test && npm run check && npm run build && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "astro": "^7.5.3",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3"
+  }
+}

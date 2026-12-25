@@ -1,0 +1,90 @@
+---
+import StyleMatrix from './StyleMatrix.astro';
+import PriceIndexTable from './PriceIndexTable.astro';
+import { styleBySlug } from '../lib/data.mjs';
+
+const { blocks = [] } = Astro.props as { blocks: any[] };
+---
+
+{blocks.map((block) => {
+  if (block.type === 'p') {
+    return <p>{block.text}</p>;
+  }
+  if (block.type === 'list') {
+    const Tag = block.ordered ? 'ol' : 'ul';
+    return (
+      <Tag class:list={['prose-list', { 'prose-list--ordered': block.ordered }]}>
+        {block.items.map((item: string) => <li>{item}</li>)}
+      </Tag>
+    );
+  }
+  if (block.type === 'checklist') {
+    return (
+      <ul class="checklist">
+        {block.items.map((item: string) => (
+          <li>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.6 9.2l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (block.type === 'table') {
+    return (
+      <div class="table-scroll">
+        <table class="data-table">
+          {block.caption && <caption>{block.caption}</caption>}
+          <thead>
+            <tr>{block.head.map((h: string) => <th scope="col">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row: string[]) => (
+              <tr>
+                {row.map((cell: string, i: number) => (i === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  if (block.type === 'callout') {
+    return (
+      <aside class:list={['callout', `callout--${block.tone || 'note'}`]}>
+        {block.title && <p class="callout__title">{block.title}</p>}
+        <p class="callout__text">{block.text}</p>
+      </aside>
+    );
+  }
+  if (block.type === 'formula') {
+    return (
+      <div class="formula">
+        {block.label && <span class="mono formula__label">{block.label}</span>}
+        <p class="formula__expr">{block.expression}</p>
+        {block.note && <p class="formula__note">{block.note}</p>}
+      </div>
+    );
+  }
+  if (block.type === 'styleMatrix') {
+    const style = styleBySlug(block.styleSlug);
+    if (!style) return null;
+    return <StyleMatrix style={style} mode={block.mode || 'market'} caption={block.caption || ''} class="guide-matrix" />;
+  }
+  if (block.type === 'styleIndexTable') {
+    return <PriceIndexTable variant={block.variant || 'default'} caption={block.caption || ''} class="guide-table" />;
+  }
+  if (block.type === 'script') {
+    const text = block.lines.join('\n');
+    return (
+      <div class="script-card">
+        <div class="script-card__bar">
+          <span class="mono">{block.title || 'Template'}</span>
+          <button type="button" class="copy-btn" data-copy-text={text}>Copy</button>
+        </div>
+        <pre class="script-card__body">{text}</pre>
+      </div>
+    );
+  }
+  return null;
+})}

@@ -1,0 +1,162 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageHero from '../../components/PageHero.astro';
+import GuideCard from '../../components/GuideCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { guides, guideReadingMinutes } from '../../lib/data.mjs';
+import { CONTACT_EMAIL } from '../../lib/site.mjs';
+import { breadcrumbSchema, itemListSchema } from '../../lib/seo.mjs';
+
+const path = '/guides/';
+const title = 'Braiding Business & Price Guides — BraidLedger';
+const description =
+  'Plain-language guides for braiders and clients: how much to charge, how much braids cost, hair pack counts, booth rent vs. commission, deposits, price increases and taxes.';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Guides', href: path },
+];
+
+const featured = guides.find((g: any) => g.slug === 'how-much-to-charge-for-braids') || guides[0];
+const featuredMinutes = guideReadingMinutes(featured);
+const rest = guides.filter((g: any) => g.slug !== featured.slug);
+const categoryOrder = ['Pricing', 'Cost guide', 'Hair & supplies', 'Business'];
+const categories = categoryOrder
+  .map((name) => ({ name, items: rest.filter((g: any) => g.category === name) }))
+  .filter((c) => c.items.length > 0);
+const leftovers = rest.filter((g: any) => !categoryOrder.includes(g.category));
+if (leftovers.length) categories.push({ name: 'More guides', items: leftovers });
+
+const categoryBlurbs: Record<string, string> = {
+  Pricing: 'How to set, defend and raise prices that cover your time — built around a formula you can show your work with.',
+  'Cost guide': 'What appointments actually cost in 2026, style by style, size by size, with the hair policy spelled out.',
+  'Hair & supplies': 'Pack counts, hair budgets and how to buy the right hair the first time.',
+  Business: 'The admin side of braiding: rent vs. commission, deposits, price increase scripts and tax records.',
+};
+
+const schemas = [
+  breadcrumbSchema(crumbs),
+  itemListSchema({
+    name: 'BraidLedger guides',
+    items: guides.map((g: any) => ({ name: g.title, href: `/guides/${g.slug}/` })),
+  }),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} image="/og/guides.png" imageAlt="BraidLedger guides" schemas={schemas}>
+  <div class="container">
+    <Breadcrumbs items={crumbs} />
+    <PageHero
+      eyebrow="Guides · 2026 edition"
+      title="The numbers, <em>explained.</em>"
+      lede={`${guides.length} plain-language guides for US braiders and the clients who book them. Every figure is sourced or modeled in the open, and every guide links straight to the calculator it pairs with. No fluff, no fake testimonials.`}
+      meta={['Written for US braiders & clients', 'Sources linked on every guide', 'Updated December 2026']}
+    >
+      <div class="chip-row">
+        {categories.map((c: any) => (
+          <a class="chip" href={`#cat-${c.name.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{c.name} <span>{c.items.length}</span></a>
+        ))}
+        <a class="chip" href="/tools/">Tools <span>3</span></a>
+      </div>
+    </PageHero>
+  </div>
+
+  <!-- Featured guide -->
+  <section class="section section--tight section--flush-top">
+    <div class="container">
+      <article class="featured-guide">
+        <div>
+          <div class="featured-guide__meta">
+            <span class="cat">Editor’s pick · {featured.category}</span>
+            <span>{featuredMinutes} min read</span>
+            <span>Updated Dec 2026</span>
+          </div>
+          <h2><a href={`/guides/${featured.slug}/`}>{featured.title}</a></h2>
+          <p class="featured-guide__deck">{featured.deck}</p>
+          <a class="btn btn--primary" href={`/guides/${featured.slug}/`}>
+            Read the guide
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 12L12 2M12 2H4.5M12 2V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+        <div>
+          <p class="key-points__label" style="font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px;">What you’ll get</p>
+          <ul class="featured-guide__points">
+            {(featured.keyPoints || []).map((point: string) => <li>{point}</li>)}
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Categories -->
+  <section class="section section--tight">
+    <div class="container">
+      {categories.map((cat: any) => {
+        const anchor = `cat-${cat.name.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+        return (
+          <div class="category-block" id={anchor}>
+            <div class="category-block__head">
+              <h2>{cat.name}</h2>
+              <span>{cat.items.length} {cat.items.length === 1 ? 'guide' : 'guides'}</span>
+            </div>
+            <p class="style-group__blurb">{categoryBlurbs[cat.name] || 'More from BraidLedger.'}</p>
+            <div class="guide-grid">
+              {cat.items.map((g: any) => <GuideCard guide={g} />)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <AdSlot placement="top" class="container" />
+
+  <!-- How guides are made -->
+  <section class="section section--paper">
+    <div class="container">
+      <div class="faq-layout">
+        <div class="faq-layout__head">
+          <p class="eyebrow">How these guides are made</p>
+          <h2 class="section-title">Sourced numbers, <em>shown work.</em></h2>
+          <p class="faq-layout__note">
+            BraidLedger does not run on personal anecdotes or sponsored rankings. Guides are written from published price indexes, US government price data and the same calculator engine you can use on the site.
+          </p>
+        </div>
+        <div class="info-grid" style="grid-template-columns: 1fr 1fr;">
+          <article class="info-card">
+            <span class="info-card__no">01 · Sources</span>
+            <h3>Every external figure is linked</h3>
+            <p>Price ranges trace to salon-menu indexes and published pricing guides, accessed December 2026. State adjustments use the Bureau of Economic Analysis regional price parities. Each guide lists its sources at the bottom.</p>
+          </article>
+          <article class="info-card">
+            <span class="info-card__no">02 · Math</span>
+            <h3>Worked examples come from the engine</h3>
+            <p>When a guide says a default knotless quote is $400 or a take-home figure is $31,600, that number is generated by the same tested code that powers the calculators. If the model changes, the examples change with it.</p>
+          </article>
+          <article class="info-card">
+            <span class="info-card__no">03 · Updates</span>
+            <h3>Dated and corrected in public</h3>
+            <p>Guides show their update date. When a price index or tax figure changes, the relevant page is revised and the date updated. Corrections can be sent to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+          </article>
+          <article class="info-card">
+            <span class="info-card__no">04 · Limits</span>
+            <h3>Guidance, not professional advice</h3>
+            <p>These guides are general information for planning. They are not tax, legal or financial advice. For your situation, talk to a licensed professional — the <a href="/disclaimer/">disclaimer</a> has the details.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    eyebrow="Free · no sign-up · works on your phone"
+    title="From reading to <em>quoting.</em>"
+    text="Two calculators, one dataset, zero accounts. Start with your numbers — the default example is already loaded, so the first answer takes seconds."
+    href="/braid-pricing-calculator/"
+    label="Open the pricing calculator"
+    secondaryHref="/braid-cost-calculator/"
+    secondaryLabel="Estimate an appointment"
+  />
+</BaseLayout>

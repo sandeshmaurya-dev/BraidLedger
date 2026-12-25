@@ -1,0 +1,131 @@
+---
+import '../styles/global.css';
+import '../styles/calculator.css';
+import '../styles/pages.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import ConsentBanner from '../components/ConsentBanner.astro';
+import { SITE_NAME, SITE_URL, absoluteUrl, canonicalUrl } from '../lib/site.mjs';
+import { organizationSchema, websiteSchema } from '../lib/seo.mjs';
+
+const {
+  title,
+  description,
+  path = Astro.url.pathname,
+  image = '/og/default.png',
+  imageAlt = '',
+  type = 'website',
+  noindex = false,
+  schemas = [],
+  bodyClass = '',
+  publishedTime = '',
+  modifiedTime = '',
+} = Astro.props as {
+  title: string;
+  description: string;
+  path?: string;
+  image?: string;
+  imageAlt?: string;
+  type?: string;
+  noindex?: boolean;
+  schemas?: Record<string, any>[];
+  bodyClass?: string;
+  publishedTime?: string;
+  modifiedTime?: string;
+};
+
+const canonical = canonicalUrl(path);
+const ogImage = absoluteUrl(image);
+const robots = noindex
+  ? 'noindex, follow'
+  : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+const allSchemas = [organizationSchema(), websiteSchema(), ...schemas];
+const jsonLd = (obj: Record<string, any>) => JSON.stringify(obj).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content={robots} />
+    <meta name="author" content={SITE_NAME} />
+    <meta name="theme-color" content="#0f1738" />
+    <meta name="color-scheme" content="light" />
+    <meta name="generator" content={Astro.generator} />
+
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title="BraidLedger guides" href={`${SITE_URL}/rss.xml`} />
+    <meta name="format-detection" content="telephone=no" />
+
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt || title} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt || title} />
+
+    {allSchemas.map((schema) => (
+      <script type="application/ld+json" set:html={jsonLd(schema)} />
+    ))}
+
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <SiteHeader />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter />
+    <ConsentBanner />
+
+    <script>
+      // Copy-to-clipboard for guide templates and any element with data-copy-text.
+      document.addEventListener('click', async (event) => {
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-copy-text]');
+        if (!button) return;
+        const text = button.getAttribute('data-copy-text') || '';
+        const original = button.textContent || 'Copy';
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = 'Copied';
+        } catch {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          try { document.execCommand('copy'); button.textContent = 'Copied'; } catch { button.textContent = 'Press Ctrl+C'; }
+          area.remove();
+        }
+        window.setTimeout(() => { button.textContent = original; }, 1800);
+      });
+    </script>
+  </body>
+</html>
